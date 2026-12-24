@@ -1,0 +1,257 @@
+{
+ "period": "January-June, 2026",
+ "basis": "Accrual",
+ "generated": "2026-10-06",
+ "lines": [
+  {
+   "label": "Income",
+   "cur": 0.0,
+   "py": 0.0
+  },
+  {
+   "label": "Bookkeeping",
+   "cur": 145517.67,
+   "py": 93030.46
+  },
+  {
+   "label": "Consulting",
+   "cur": 60280.4,
+   "py": 43659.26
+  },
+  {
+   "label": "QBO subscription reimbursement",
+   "cur": 2693.2,
+   "py": 0.0
+  },
+  {
+   "label": "Tax",
+   "cur": 31156.76,
+   "py": 25345.5
+  },
+  {
+   "label": "Total for Income",
+   "cur": 239648.03,
+   "py": 162035.22
+  },
+  {
+   "label": "Gross Profit",
+   "cur": 239648.03,
+   "py": 162035.22
+  },
+  {
+   "label": "Expenses",
+   "cur": 0.0,
+   "py": 0.0
+  },
+  {
+   "label": "Advertising & marketing",
+   "cur": 3739.48,
+   "py": 0.0
+  },
+  {
+   "label": "Auto",
+   "cur": 2526.19,
+   "py": 2496.78
+  },
+  {
+   "label": "Bank & merchant fees",
+   "cur": 4098.98,
+   "py": 2361.91
+  },
+  {
+   "label": "Client & employee gifts",
+   "cur": 178.56,
+   "py": 188.36
+  },
+  {
+   "label": "Insurance",
+   "cur": 0.0,
+   "py": 0.0
+  },
+  {
+   "label": "Auto insurance",
+   "cur": 719.85,
+   "py": 703.01
+  },
+  {
+   "label": "Cyber insurance",
+   "cur": 1109.04,
+   "py": 0.0
+  },
+  {
+   "label": "EPLI insurance",
+   "cur": 684.63,
+   "py": 836.68
+  },
+  {
+   "label": "GL insurance",
+   "cur": 1579.01,
+   "py": 0.0
+  },
+  {
+   "label": "Partner health insurance",
+   "cur": 2431.78,
+   "py": 2217.0
+  },
+  {
+   "label": "Workers comp",
+   "cur": 0.0,
+   "py": 809.63
+  },
+  {
+   "label": "Total for Insurance",
+   "cur": 6524.31,
+   "py": 4566.32
+  },
+  {
+   "label": "Legal & professional services",
+   "cur": 6607.11,
+   "py": 3623.23
+  },
+  {
+   "label": "Meals & entertainment",
+   "cur": 902.02,
+   "py": 831.83
+  },
+  {
+   "label": "Office lease",
+   "cur": 6856.29,
+   "py": 3912.97
+  },
+  {
+   "label": "Office supplies",
+   "cur": 3791.8,
+   "py": 3508.28
+  },
+  {
+   "label": "Outside services",
+   "cur": 24752.07,
+   "py": 14579.27
+  },
+  {
+   "label": "Payroll & benefits",
+   "cur": 0.0,
+   "py": 0.0
+  },
+  {
+   "label": "401k match",
+   "cur": 3294.38,
+   "py": 3775.83
+  },
+  {
+   "label": "Bonus",
+   "cur": 2228.05,
+   "py": 0.0
+  },
+  {
+   "label": "Health insurance",
+   "cur": 7401.84,
+   "py": 4772.05
+  },
+  {
+   "label": "Payroll taxes (er)",
+   "cur": 7732.66,
+   "py": 0.0
+  },
+  {
+   "label": "Processing fees",
+   "cur": 2196.76,
+   "py": 1128.66
+  },
+  {
+   "label": "Wages",
+   "cur": 94836.47,
+   "py": 67108.22
+  },
+  {
+   "label": "Total for Payroll & benefits",
+   "cur": 117690.16,
+   "py": 76784.76
+  },
+  {
+   "label": "Professional fees",
+   "cur": 3854.39,
+   "py": 3906.17
+  },
+  {
+   "label": "Software",
+   "cur": 10510.1,
+   "py": 7212.28
+  },
+  {
+   "label": "Taxes & licenses",
+   "cur": 604.87,
+   "py": 525.93
+  },
+  {
+   "label": "Team building",
+   "cur": 1031.1,
+   "py": 1012.25
+  },
+  {
+   "label": "Travel",
+   "cur": 1593.27,
+   "py": 1052.74
+  },
+  {
+   "label": "Total for Expenses",
+   "cur": 195260.7,
+   "py": 126563.08
+  },
+  {
+   "label": "Net Operating Income",
+   "cur": 44387.33,
+   "py": 35472.14
+  },
+  {
+   "label": "Other Income",
+   "cur": 0.0,
+   "py": 0.0
+  },
+  {
+   "label": "Other Income",
+   "cur": 344.87,
+   "py": 109.39
+  },
+  {
+   "label": "Total for Other Income",
+   "cur": 344.87,
+   "py": 109.39
+  },
+  {
+   "label": "Other Expenses",
+   "cur": 0.0,
+   "py": 0.0
+  },
+  {
+   "label": "Guaranteed Payments - Partner A",
+   "cur": 12459.06,
+   "py": 12542.21
+  },
+  {
+   "label": "Guaranteed Payments - Partner B",
+   "cur": 13654.55,
+   "py": 8896.89
+  },
+  {
+   "label": "Interest paid",
+   "cur": 184.98,
+   "py": 635.85
+  },
+  {
+   "label": "Total for Other Expenses",
+   "cur": 26298.59,
+   "py": 22074.95
+  },
+  {
+   "label": "Net Other Income",
+   "cur": -25953.72,
+   "py": -21965.56
+  },
+  {
+   "label": "Net Income",
+   "cur": 18433.61,
+   "py": 13506.58
+  }
+ ]
+}

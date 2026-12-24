@@ -1,0 +1,799 @@
+{
+  "name": "Peak Ventures: Canopy KPI Dashboard Sync",
+  "nodes": [
+    {
+      "id": "c1000000-0000-4000-8000-000000000000",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -280
+      ],
+      "parameters": {
+        "content": "## Peak Ventures: Canopy Public API v4 Sync\n**1. Add Custom Credential (`Header Auth`) to the 8 Canopy HTTP Request nodes:**\n- **Credential Type:** Generic Credential Type → `Header Auth`\n- **Name:** `x-canopy-api-key`\n- **Value:** *(Paste the Canopy API key from Peak's password manager; never commit it)*\n\n**2. Activate Workflow:**\n- Webhook URL (`GET`): `<N8N_BASE_URL>/webhook/<KPI_DATA_WEBHOOK_PATH>` (put it in the site's `config.js` as `dataUrl`)\n- Nodes run sequentially with 300ms spacing to respect Canopy's 5 req/sec (1 req/200ms) Gravitee spike arrest.",
+        "height": 240,
+        "width": 640
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000001",
+      "name": "Dashboard KPI Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "<KPI_DATA_WEBHOOK_PATH>",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000002",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000003",
+      "name": "Get Canopy Clients (Page 1)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "position": [
+        280,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/clients",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000004",
+      "name": "Get Canopy Clients (Page 2)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "position": [
+        540,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/clients",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "next_cursor",
+              "value": "={{ $json.next_cursor || '' }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000005",
+      "name": "Get Canopy Custom Fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "position": [
+        800,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/custom_fields",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000006",
+      "name": "Get Canopy Service Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "position": [
+        1060,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/service-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000007",
+      "name": "Search Canopy Invoices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.dev.canopytax.com/public/v4/invoices/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page",
+              "value": "1"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000008",
+      "name": "Get Canopy Engagement Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "position": [
+        1580,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name_filter",
+              "value": "Engagement"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "page",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000009",
+      "name": "Get Canopy Dashboard Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "position": [
+        1840,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name_filter",
+              "value": "Dashboard"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "page",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000010",
+      "name": "Lookup Canopy Users",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "position": [
+        2100,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.dev.canopytax.com/public/v4/users",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "emails",
+              "value": "<PEAK_PARTNER_EBH_EMAIL>"
+            },
+            {
+              "name": "emails",
+              "value": "<PEAK_PRIMARY_CONTACT_EMAIL>"
+            },
+            {
+              "name": "role",
+              "value": "TeamMember"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000011",
+      "name": "Compute Canopy KPIs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Aggregate Canopy Public API v4 responses into Peak Ventures KPI Dashboard schema\n// The firm's own client record in Canopy, excluded from the client-dashboard task counts.\n// Replace the placeholder with that numeric client ID; left as is, nothing is excluded.\nconst FIRM_OWN_CANOPY_CLIENT_ID = Number('<FIRM_OWN_CANOPY_CLIENT_ID>');\nfunction safeJson(nodeName) {\n  try {\n    const item = $(nodeName).first();\n    return item && item.json ? item.json : {};\n  } catch (e) {\n    return {};\n  }\n}\n\nconst p1 = safeJson('Get Canopy Clients (Page 1)');\nconst p2 = safeJson('Get Canopy Clients (Page 2)');\nconst cfRes = safeJson('Get Canopy Custom Fields');\nconst svcRes = safeJson('Get Canopy Service Items');\nconst invRes = safeJson('Search Canopy Invoices');\nconst engRes = safeJson('Get Canopy Engagement Tasks');\nconst dashRes = safeJson('Get Canopy Dashboard Tasks');\nconst usrRes = safeJson('Lookup Canopy Users');\n\n// Deduplicate clients across pages\nconst clientMap = new Map();\nfor (const c of [...(p1.clients || []), ...(p2.clients || [])]) {\n  if (c && c.id != null) clientMap.set(String(c.id), c);\n}\nconst allClients = Array.from(clientMap.values());\nconst activeClients = allClients.filter(c => c.type === 'CLIENT');\nconst prospectClients = allClients.filter(c => c.type === 'PROSPECT');\n\n// Service Items\nconst serviceItems = (svcRes.items || []).filter(i => !i.deleted_at);\n\n// Invoices aggregation\nconst rawInvoices = invRes.invoices || [];\nconst nonDraftInvoices = rawInvoices.filter(inv => !inv.draft);\nconst draftInvoices = rawInvoices.filter(inv => inv.draft);\n\nlet totalBilled = 0;\nlet totalPaid = 0;\nlet totalOpenAr = 0;\nconst byMonth = {};\nconst byClientGroupOrId = {};\nconst byOwner = {};\n\nfor (const inv of nonDraftInvoices) {\n  const total = parseFloat(inv.total || '0') || 0;\n  const paid = parseFloat(inv.payments_applied || '0') || 0;\n  const bal = parseFloat(inv.balance || '0') || 0;\n  const ym = (inv.invoice_date || 'unknown').slice(0, 7);\n\n  totalBilled += total;\n  totalPaid += paid;\n  totalOpenAr += bal;\n\n  if (!byMonth[ym]) {\n    byMonth[ym] = { month: ym, count: 0, total: 0, paid: 0, balance: 0, clientIds: new Set() };\n  }\n  byMonth[ym].count += 1;\n  byMonth[ym].total += total;\n  byMonth[ym].paid += paid;\n  byMonth[ym].balance += bal;\n\n  const relFor = (inv.relationships && inv.relationships.for) || {};\n  const cid = String(relFor.id || inv.client_name || inv.id);\n  const cname = (inv.client_group && inv.client_group.name) || inv.client_name || relFor.name || `Client ${cid}`;\n  const groupKey = (inv.client_group && inv.client_group.id) ? `group:${inv.client_group.id}` : `client:${cid}`;\n\n  byMonth[ym].clientIds.add(cid);\n\n  if (!byClientGroupOrId[groupKey]) {\n    byClientGroupOrId[groupKey] = { key: groupKey, id: cid, label: cname, total: 0, invoice_count: 0 };\n  }\n  byClientGroupOrId[groupKey].total += total;\n  byClientGroupOrId[groupKey].invoice_count += 1;\n\n  const owner = inv.client_owner || 'Firm / Unassigned';\n  byOwner[owner] = (byOwner[owner] || 0) + total;\n}\n\nconst monthlyTrend = Object.values(byMonth)\n  .sort((a, b) => a.month.localeCompare(b.month))\n  .map(m => ({\n    month: m.month,\n    invoice_count: m.count,\n    unique_clients: m.clientIds.size,\n    total_billed: Math.round(m.total * 100) / 100,\n    total_paid: Math.round(m.paid * 100) / 100,\n    open_balance: Math.round(m.balance * 100) / 100,\n    rev_per_invoice: m.count ? Math.round((m.total / m.count) * 100) / 100 : 0,\n    rev_per_client: m.clientIds.size ? Math.round((m.total / m.clientIds.size) * 100) / 100 : 0\n  }));\n\nconst uniqueBilledClients = Object.keys(byClientGroupOrId).length;\nconst top5Clients = Object.values(byClientGroupOrId)\n  .sort((a, b) => b.total - a.total)\n  .slice(0, 5)\n  .map((c, idx) => ({\n    rank: idx + 1,\n    client_id: c.id,\n    label: c.label,\n    name: c.label,\n    total_billed: Math.round(c.total * 100) / 100,\n    invoice_count: c.invoice_count,\n    pct_of_canopy_billed: totalBilled > 0 ? Math.round((c.total / totalBilled) * 1000) / 10 : 0\n  }));\nconst top5Total = top5Clients.reduce((s, c) => s + c.total_billed, 0);\n// Period every Canopy billing figure covers (first to last non-draft invoice date).\nconst invDates = nonDraftInvoices.map(i => String(i.invoice_date || '')).filter(Boolean).sort();\nconst billingPeriod = { from: invDates[0] || null, to: invDates[invDates.length - 1] || null };\n// Client tags, read by the 'Canopy Client Tags' workflow (Canopy only returns tags on each client's own record).\nconst tagRes = safeJson('Get Client Tags');\nconst byTag = tagRes.clients_by_tag || {};\nconst tagNames = t => (byTag[t] || []).filter(c => c.type !== 'PROSPECT').map(c => c.name);\nconst top5SharePct = totalBilled > 0 ? Math.round((top5Total / totalBilled) * 1000) / 10 : 0;\n\n// Engagement Letter Tasks\nconst engTasks = engRes.tasks || [];\nconst esignTasks = engTasks.filter(t => t.tool_type === 'esign_doc' || /esign|engagement letter/i.test(t.name || ''));\nconst esignCompleted = esignTasks.filter(t => /complete/i.test(t.status_name || ''));\nconst esignWithClient = esignTasks.filter(t => /with client|pending|sent/i.test(t.status_name || ''));\n\n// Dashboard Tasks\nconst dashTasks = dashRes.tasks || [];\nconst clientDashTasks = dashTasks.filter(t => t.client_id && t.client_id !== FIRM_OWN_CANOPY_CLIENT_ID && !/update|create task/i.test(t.name || ''));\nconst clientDashCompleted = clientDashTasks.filter(t => /complete/i.test(t.status_name || ''));\n\nconst avgRevPerBilledClientAllTime = uniqueBilledClients > 0 ? Math.round((totalBilled / uniqueBilledClients) * 100) / 100 : 0;\n// Per-client revenue is a MONTHLY figure (the target is per month): use the last full invoice month.\nconst fullTrend = monthlyTrend.filter(m => m.month < new Date().toISOString().slice(0, 7));\nconst lastFullTrend = fullTrend.length ? fullTrend[fullTrend.length - 1] : null;\nconst avgRevPerBilledClient = lastFullTrend ? lastFullTrend.rev_per_client : avgRevPerBilledClientAllTime;\nconst avgRevPerInvoice = nonDraftInvoices.length > 0 ? Math.round((totalBilled / nonDraftInvoices.length) * 100) / 100 : 0;\nconst est90dPipeline = Math.round(prospectClients.length * (avgRevPerBilledClient || 1000) * 3 * 100) / 100;\n\n// Service-line split from invoice line items (Get Invoice Detail returns one item per invoice)\nlet detailItems = [];\ntry { detailItems = $('Get Invoice Detail').all(); } catch (e) { detailItems = []; }\nconst svcName = {};\nfor (const s of serviceItems) { svcName[s.id] = s.name; }\nconst bySvc = {};\nconst bySvcMonth = {};\nconst timeByMonth = {};       // month -> person -> billed hours (from hidden time-entry lines)\nconst timeValueByMonth = {};  // month -> hours x staff rate\nconst timeByClient = {};      // client id -> billed, time value, hours (invoices that carry time entries)\nconst clientNameById = {};\nfor (const c of allClients) clientNameById[String(c.id)] = c.name;\nfor (const s of serviceItems) { bySvc[s.name] = 0; }\nfor (const it of detailItems) {\n  const inv = (it.json && it.json.invoices) || {};\n  if (!inv || inv.draft || !inv.invoice_line_items) continue;\n  const ym = String(inv.invoice_date_v2 || inv.invoice_date || '').slice(0, 7);\n  const invClient = String(inv.client_id || '');\n  let invVisible = 0, invTimeValue = 0, invHours = 0;\n  for (const li of inv.invoice_line_items) {\n    if (li.hidden) {\n      // Hidden line = a time entry behind the invoice: person, hours, service, staff rate.\n      const rel = li.relationships || {};\n      const emp = rel.employee || {};\n      const person = emp.name || li.assignee || 'Unassigned';\n      const hrs = parseFloat(li.quantity || '0') || 0;\n      const rate = parseFloat(emp.rate || li.rate_amount || '0') || 0;\n      const tm = String(li.time_entry_date || '').slice(0, 7) || ym;\n      if (!timeByMonth[tm]) timeByMonth[tm] = {};\n      timeByMonth[tm][person] = (timeByMonth[tm][person] || 0) + hrs;\n      timeValueByMonth[tm] = (timeValueByMonth[tm] || 0) + hrs * rate;\n      invTimeValue += hrs * rate; invHours += hrs;\n      if (!clientNameById[invClient] && rel.client && rel.client.name) clientNameById[invClient] = rel.client.name;\n      continue;\n    }\n    invVisible += parseFloat(li.total_amount || '0') || 0;\n    const nm = svcName[li.item_id] || li.name || 'Other';\n    const amt = parseFloat(li.total_amount || '0') || 0;\n    bySvc[nm] = (bySvc[nm] || 0) + amt;\n    if (!bySvcMonth[ym]) bySvcMonth[ym] = {};\n    bySvcMonth[ym][nm] = (bySvcMonth[ym][nm] || 0) + amt;\n  }\n  if (invHours > 0) {\n    const c = timeByClient[invClient] = timeByClient[invClient] || { billed: 0, time_value: 0, hours: 0, invoices: 0 };\n    c.billed += invVisible; c.time_value += invTimeValue; c.hours += invHours; c.invoices += 1;\n  }\n}\n// Coverage: an invoice whose detail call failed (rate limit) has no line items.\nconst detailOk = detailItems.filter(it => it.json && it.json.invoices && Array.isArray(it.json.invoices.invoice_line_items)).length;\nconst r2 = v => Math.round(v * 100) / 100;\nconst svcTotal = Object.values(bySvc).reduce((a, b) => a + b, 0);\nconst byServiceLine = Object.keys(bySvc)\n  .map(n => ({ name: n, total: r2(bySvc[n]), pct: svcTotal > 0 ? Math.round(bySvc[n] / svcTotal * 1000) / 10 : 0 }))\n  .sort((a, b) => b.total - a.total);\nconst nowYm = new Date().toISOString().slice(0, 7);\nconst prevMonths = Object.keys(bySvcMonth).filter(m => m && m < nowYm).sort();\nconst lastFull = prevMonths.length ? prevMonths[prevMonths.length - 1] : null;\nconst toList = o => Object.keys(o || {}).map(n => ({ name: n, total: r2(o[n]) })).sort((a, b) => b.total - a.total);\nconst sumOf = o => r2(Object.values(o || {}).reduce((a, b) => a + b, 0));\nconst currentMonth = {\n  month: nowYm,\n  billed_to_date: sumOf(bySvcMonth[nowYm]),\n  billed_to_date_by_service: toList(bySvcMonth[nowYm]),\n  run_rate_month: lastFull,\n  run_rate_total: lastFull ? sumOf(bySvcMonth[lastFull]) : 0,\n  run_rate_by_service: toList(lastFull ? bySvcMonth[lastFull] : {})\n};\n\n// AR aging, days to pay, invoice status, unpaid-never-viewed, client mix (all from data already pulled)\nconst todayMs = Date.now();\nconst DAY = 86400000;\nconst aging = { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 };\nconst agingCount = { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 };\nconst statusCounts = {};\nconst payDays = [];\nlet unviewedCount = 0;\nlet unviewedAmt = 0;\nfor (const inv of nonDraftInvoices) {\n  const st = String(inv.status || 'unknown');\n  statusCounts[st] = (statusCounts[st] || 0) + 1;\n  if (inv.paid_at && inv.invoice_date) {\n    const d = Math.round((Date.parse(String(inv.paid_at).slice(0, 10)) - Date.parse(inv.invoice_date)) / DAY);\n    if (!isNaN(d) && d >= 0) payDays.push(d);\n  }\n  const bal = parseFloat(inv.balance || '0') || 0;\n  if (bal <= 0) continue;\n  if (!inv.viewed_at) { unviewedCount += 1; unviewedAmt += bal; }\n  const due = Date.parse(inv.due_date || inv.invoice_date || '');\n  const over = isNaN(due) ? 0 : Math.floor((todayMs - due) / DAY);\n  const key = over <= 0 ? 'current' : over <= 30 ? 'd1_30' : over <= 60 ? 'd31_60' : over <= 90 ? 'd61_90' : 'd90_plus';\n  aging[key] += bal;\n  agingCount[key] += 1;\n}\nfor (const k of Object.keys(aging)) aging[k] = Math.round(aging[k] * 100) / 100;\nconst avgDaysToPay = payDays.length ? Math.round(payDays.reduce((a, b) => a + b, 0) / payDays.length * 10) / 10 : null;\nconst activeBusiness = activeClients.filter(c => c.is_business === true).length;\nconst activeIndividual = activeClients.length - activeBusiness;\n\nreturn [{\n  json: {\n    status: 'ok',\n    source: 'canopy_public_api_v4',\n    generated_at: new Date().toISOString(),\n    canopy_kpis: {\n      clients: {\n        total_records: allClients.length,\n        active_clients: activeClients.length,\n        prospects: prospectClients.length,\n        active_business: activeBusiness,\n        active_individual: activeIndividual\n      },\n      growth: {\n        engagement_letters: {\n          esign_completed: esignCompleted.length,\n          esign_with_client: esignWithClient.length,\n          esign_total: esignTasks.length,\n          all_engagement_tasks: engTasks.length,\n          goal_monthly: 3,\n          goal_ytd: 36\n        },\n        dashboards_presented: {\n          tagged_clients: tagNames('Dashboard'),\n          tagged_count: tagNames('Dashboard').length,\n          tags_read_at: tagRes.updated_at || null,\n          completed_client_dashboards: clientDashCompleted.length,\n          active_client_dashboard_tasks: clientDashTasks.length,\n          total_dashboard_tasks: dashTasks.length,\n          goal_monthly: 2,\n          goal_ytd: 24\n        }\n      },\n      invoicing: {\n        non_draft_invoice_count: nonDraftInvoices.length,\n        draft_invoice_count: draftInvoices.length,\n        unique_billed_clients: uniqueBilledClients,\n        total_billed: Math.round(totalBilled * 100) / 100,\n        total_paid: Math.round(totalPaid * 100) / 100,\n        open_ar_balance: Math.round(totalOpenAr * 100) / 100,\n        avg_rev_per_invoice: avgRevPerInvoice,\n        avg_rev_per_billed_client: avgRevPerBilledClient,\n        avg_rev_per_client_month: lastFullTrend ? lastFullTrend.month : null,\n        avg_rev_per_billed_client_all_time: avgRevPerBilledClientAllTime,\n        avg_rev_per_active_client: activeClients.length > 0 ? Math.round((totalBilled / activeClients.length) * 100) / 100 : 0,\n        monthly_trend: monthlyTrend,\n        top_5_clients_concentration: {\n          top_5_total: Math.round(top5Total * 100) / 100,\n          top_5_pct_of_billed: top5SharePct,\n          clients: top5Clients\n        },\n        by_service_line: byServiceLine,\n        billing_period: billingPeriod,\n        by_service_month: Object.keys(bySvcMonth).filter(Boolean).sort().map(m => ({ month: m, total: sumOf(bySvcMonth[m]), by_service: toList(bySvcMonth[m]) })),\n        billed_time: (() => {\n          const months = Object.keys(timeByMonth).sort();\n          const byMonth = months.map(m => ({ month: m, total_hours: r2(Object.values(timeByMonth[m]).reduce((a, b) => a + b, 0)),\n            time_value: r2(timeValueByMonth[m] || 0),\n            by_person: Object.keys(timeByMonth[m]).map(n => ({ name: n, hours: r2(timeByMonth[m][n]) })).sort((a, b) => b.hours - a.hours) }));\n          const clients = Object.keys(timeByClient).map(id => {\n            const c = timeByClient[id];\n            return { client_id: id, name: clientNameById[id] || ('Client ' + id), billed: r2(c.billed), time_value: r2(c.time_value),\n                     hours: r2(c.hours), invoices: c.invoices, realization_pct: c.time_value > 0 ? Math.round(c.billed / c.time_value * 1000) / 10 : null };\n          }).sort((a, b) => (a.realization_pct ?? 1e9) - (b.realization_pct ?? 1e9));\n          const tb = clients.reduce((s, c) => s + c.billed, 0), tv = clients.reduce((s, c) => s + c.time_value, 0);\n          return { by_month: byMonth, by_client: clients, clients_with_time: clients.length,\n                   billed_with_time: r2(tb), time_value: r2(tv), realization_pct: tv > 0 ? Math.round(tb / tv * 1000) / 10 : null };\n        })(),\n        current_month: currentMonth,\n        line_item_invoices_read: detailItems.length,\n        ar_aging: aging,\n        ar_aging_count: agingCount,\n        avg_days_to_pay: avgDaysToPay,\n        paid_invoice_count: payDays.length,\n        status_counts: statusCounts,\n        unpaid_never_viewed: { count: unviewedCount, amount: Math.round(unviewedAmt * 100) / 100 },\n        service_line_coverage: { invoices_read_ok: detailOk, invoices_expected: nonDraftInvoices.length, complete: detailOk >= nonDraftInvoices.length },\n        by_owner: byOwner\n      },\n      client_tiers: { Gold: tagNames('Gold'), Silver: tagNames('Silver'), Bronze: tagNames('Bronze') },\n      pipeline_90d: {\n        prospect_count: prospectClients.length,\n        avg_monthly_rev_per_client: avgRevPerBilledClient,\n        projected_90d_revenue_if_converted: est90dPipeline\n      },\n      service_items: serviceItems.map(s => ({\n        id: s.id,\n        name: s.name,\n        rate_type: s.rate_type,\n        amount: s.amount\n      })),\n      custom_fields_count: (cfRes.custom_fields || []).length,\n      users_resolved: (usrRes.users || []).length\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000012",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2620,
+        100
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "GET, POST, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type, Authorization"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "public, max-age=300"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "97283f03-48b1-41fb-aece-1b06ca8f54fc",
+      "name": "List Invoice IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// One item per non-draft invoice so each gets its own detail call (line items).\nconst inv = (($('Search Canopy Invoices').first().json || {}).invoices || []).filter(i => !i.draft);\nif (!inv.length) { return [{ json: { id: null } }]; }\nreturn inv.map(i => ({ json: { id: i.id } }));\n"
+      }
+    },
+    {
+      "id": "7f41670e-1242-49aa-84eb-88ee52d4a3c3",
+      "name": "Get Invoice Detail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2540,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.dev.canopytax.com/public/v4/invoices/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "ad0f81cf-ba09-4e0d-8361-a1ae95debcd6",
+      "name": "Serve From Cache",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        -180
+      ],
+      "parameters": {
+        "jsCode": "// Serve the last result if it is fresh, so viewers do not each hit Canopy's 5 req/s limit.\n// ?fresh=1 (the dashboard's Sync button) always pulls live.\nconst sd = $getWorkflowStaticData('global');\nlet q = {};\ntry { q = $('Dashboard KPI Webhook').first().json.query || {}; } catch (e) { q = {}; }\nconst fresh = String(q.fresh || '') === '1';\nconst TTL_MS = 15 * 60 * 1000;\nconst age = sd.cached_at ? Date.now() - sd.cached_at : Infinity;\nif (!fresh && sd.payload && age < TTL_MS) {\n  return [{ json: Object.assign({}, sd.payload, { cache: 'hit', cache_age_s: Math.round(age / 1000) }) }];\n}\nreturn [{ json: { cache: 'miss' } }];\n"
+      }
+    },
+    {
+      "id": "5746940b-2ed3-4459-87a6-e737326701f7",
+      "name": "Cache Fresh?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        -180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c5fb1806-40eb-4911-ac8c-e24a66b49eb8",
+              "leftValue": "={{ $json.cache }}",
+              "rightValue": "hit",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c6d00064-58db-4996-9439-4c692593847c",
+      "name": "Save To Cache",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2580,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// Cache only COMPLETE pulls. If Canopy rate-limited part of this one, keep serving the last complete result.\nconst sd = $getWorkflowStaticData('global');\nconst out = $('Compute Canopy KPIs').first().json;\nconst cov = (((out.canopy_kpis || {}).invoicing || {}).service_line_coverage) || {};\nif (cov.complete) {\n  sd.payload = out;\n  sd.cached_at = Date.now();\n  return [{ json: Object.assign({}, out, { cache: 'refreshed' }) }];\n}\nif (sd.payload) {\n  return [{ json: Object.assign({}, sd.payload, { cache: 'kept_last_complete' }) }];\n}\nreturn [{ json: Object.assign({}, out, { cache: 'partial' }) }];\n"
+      }
+    },
+    {
+      "id": "2998a736-7d20-4f90-a487-cdabdebe8dd7",
+      "name": "Get Client Tags",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "position": [
+        2250,
+        280
+      ],
+      "parameters": {
+        "url": "<N8N_BASE_URL>/webhook/<CLIENT_TAGS_WEBHOOK_PATH>",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Dashboard KPI Webhook": {
+      "main": [
+        [
+          {
+            "node": "Serve From Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Get Canopy Clients (Page 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Canopy Clients (Page 1)": {
+      "main": [
+        [
+          {
+            "node": "Get Canopy Clients (Page 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Canopy Clients (Page 2)": {
+      "main": [
+        [
+          {
+            "node": "Get Canopy Custom Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Canopy Custom Fields": {
+      "main": [
+        [
+          {
+            "node": "Get Canopy Service Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Canopy Service Items": {
+      "main": [
+        [
+          {
+            "node": "Search Canopy Invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Canopy Invoices": {
+      "main": [
+        [
+          {
+            "node": "Get Canopy Engagement Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Canopy Engagement Tasks": {
+      "main": [
+        [
+          {
+            "node": "Get Canopy Dashboard Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Canopy Dashboard Tasks": {
+      "main": [
+        [
+          {
+            "node": "Lookup Canopy Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Canopy Users": {
+      "main": [
+        [
+          {
+            "node": "List Invoice IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Canopy KPIs": {
+      "main": [
+        [
+          {
+            "node": "Save To Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Invoice IDs": {
+      "main": [
+        [
+          {
+            "node": "Get Invoice Detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Invoice Detail": {
+      "main": [
+        [
+          {
+            "node": "Get Client Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Serve From Cache": {
+      "main": [
+        [
+          {
+            "node": "Cache Fresh?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cache Fresh?": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Canopy Clients (Page 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save To Cache": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Client Tags": {
+      "main": [
+        [
+          {
+            "node": "Compute Canopy KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Edmonton",
+    "executionOrder": "v1"
+  }
+}

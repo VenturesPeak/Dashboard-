@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "updated_at": "2026-11-24T13:30:12.000Z",
+  "last_read": {
+    "at": "2026-11-24T13:30:12.000Z",
+    "read_ok": 40,
+    "expected": 40
+  },
+  "clients_by_tag": {
+    "Dashboard": [
+      {
+        "id": 100100,
+        "name": "Northwind Traders",
+        "type": "CLIENT"
+      },
+      {
+        "id": 100103,
+        "name": "Tailspin Toys",
+        "type": "CLIENT"
+      }
+    ],
+    "Gold": [
+      {
+        "id": 100105,
+        "name": "Adventure Works",
+        "type": "CLIENT"
+      },
+      {
+        "id": 100101,
+        "name": "Contoso Dental",
+        "type": "CLIENT"
+      }
+    ],
+    "Silver": [
+      {
+        "id": 100102,
+        "name": "Fabrikam Studio",
+        "type": "CLIENT"
+      },
+      {
+        "id": 100108,
+        "name": "Litware Labs",
+        "type": "CLIENT"
+      },
+      {
+        "id": 100106,
+        "name": "Sample Co",
+        "type": "CLIENT"
+      }
+    ],
+    "Bronze": [
+      {
+        "id": 100107,
+        "name": "Example Landscaping LLC",
+        "type": "CLIENT"
+      },
+      {
+        "id": 100104,
+        "name": "Wingtip Cafe",
+        "type": "CLIENT"
+      }
+    ]
+  },
+  "client_count": 40
+}

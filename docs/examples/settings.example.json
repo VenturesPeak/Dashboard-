@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "settings": {
+    "fiscal_year": 2026,
+    "annual_revenue_budget": 480000,
+    "headcount": 6,
+    "goals": {
+      "engagement_letters_per_month": 3,
+      "dashboards_per_month": 2,
+      "rev_per_client_target": 1000,
+      "networking_meetings_per_month": 6,
+      "profit_cents_per_month": null
+    },
+    "monthly": {
+      "2026-10": {
+        "networking_meetings": 5,
+        "profit_cents": null
+      },
+      "2026-11": {
+        "networking_meetings": 4,
+        "profit_cents": null
+      }
+    },
+    "profit_cents_definition": "",
+    "updated_at": "2026-11-20T16:05:00.000Z"
+  },
+  "pnl": null
+}

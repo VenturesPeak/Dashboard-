@@ -1,0 +1,596 @@
+{
+  "status": "ok",
+  "source": "canopy_public_api_v4",
+  "generated_at": "2026-11-24T15:00:00.000Z",
+  "canopy_kpis": {
+    "clients": {
+      "total_records": 40,
+      "active_clients": 33,
+      "prospects": 7,
+      "active_business": 23,
+      "active_individual": 10
+    },
+    "growth": {
+      "engagement_letters": {
+        "esign_completed": 5,
+        "esign_with_client": 2,
+        "esign_total": 7,
+        "all_engagement_tasks": 8,
+        "goal_monthly": 3,
+        "goal_ytd": 36
+      },
+      "dashboards_presented": {
+        "tagged_clients": [
+          "Northwind Traders",
+          "Tailspin Toys"
+        ],
+        "tagged_count": 2,
+        "tags_read_at": "2026-11-24T13:30:12.000Z",
+        "completed_client_dashboards": 1,
+        "active_client_dashboard_tasks": 2,
+        "total_dashboard_tasks": 3,
+        "goal_monthly": 2,
+        "goal_ytd": 24
+      }
+    },
+    "invoicing": {
+      "non_draft_invoice_count": 58,
+      "draft_invoice_count": 1,
+      "unique_billed_clients": 26,
+      "total_billed": 42395,
+      "total_paid": 33850,
+      "open_ar_balance": 8545,
+      "avg_rev_per_invoice": 730.95,
+      "avg_rev_per_billed_client": 753.48,
+      "avg_rev_per_client_month": "2026-10",
+      "avg_rev_per_billed_client_all_time": 1630.58,
+      "avg_rev_per_active_client": 1284.7,
+      "monthly_trend": [
+        {
+          "month": "2026-09",
+          "invoice_count": 23,
+          "unique_clients": 23,
+          "total_billed": 17445,
+          "total_paid": 14555,
+          "open_balance": 2890,
+          "rev_per_invoice": 758.48,
+          "rev_per_client": 758.48
+        },
+        {
+          "month": "2026-10",
+          "invoice_count": 23,
+          "unique_clients": 23,
+          "total_billed": 17330,
+          "total_paid": 14685,
+          "open_balance": 2645,
+          "rev_per_invoice": 753.48,
+          "rev_per_client": 753.48
+        },
+        {
+          "month": "2026-11",
+          "invoice_count": 12,
+          "unique_clients": 12,
+          "total_billed": 7620,
+          "total_paid": 4610,
+          "open_balance": 3010,
+          "rev_per_invoice": 635,
+          "rev_per_client": 635
+        }
+      ],
+      "top_5_clients_concentration": {
+        "top_5_total": 12440,
+        "top_5_pct_of_billed": 29.3,
+        "clients": [
+          {
+            "rank": 1,
+            "client_id": "100104",
+            "label": "Wingtip Cafe",
+            "name": "Wingtip Cafe",
+            "total_billed": 3315,
+            "invoice_count": 3,
+            "pct_of_canopy_billed": 7.8
+          },
+          {
+            "rank": 2,
+            "client_id": "100103",
+            "label": "Tailspin Toys",
+            "name": "Tailspin Toys",
+            "total_billed": 2640,
+            "invoice_count": 3,
+            "pct_of_canopy_billed": 6.2
+          },
+          {
+            "rank": 3,
+            "client_id": "100108",
+            "label": "Litware Labs",
+            "name": "Litware Labs",
+            "total_billed": 2255,
+            "invoice_count": 2,
+            "pct_of_canopy_billed": 5.3
+          },
+          {
+            "rank": 4,
+            "client_id": "100112",
+            "label": "Margie's Travel",
+            "name": "Margie's Travel",
+            "total_billed": 2215,
+            "invoice_count": 2,
+            "pct_of_canopy_billed": 5.2
+          },
+          {
+            "rank": 5,
+            "client_id": "100102",
+            "label": "Fabrikam Studio",
+            "name": "Fabrikam Studio",
+            "total_billed": 2015,
+            "invoice_count": 3,
+            "pct_of_canopy_billed": 4.8
+          }
+        ]
+      },
+      "by_service_line": [
+        {
+          "name": "Bookkeeping",
+          "total": 28500,
+          "pct": 67.2
+        },
+        {
+          "name": "Consulting",
+          "total": 11375,
+          "pct": 26.8
+        },
+        {
+          "name": "QBO Subscription Reimbursement",
+          "total": 2520,
+          "pct": 5.9
+        },
+        {
+          "name": "Bookkeeping - Flat Rate",
+          "total": 0,
+          "pct": 0
+        }
+      ],
+      "billing_period": {
+        "from": "2026-09-02",
+        "to": "2026-11-19"
+      },
+      "by_service_month": [
+        {
+          "month": "2026-09",
+          "total": 17445,
+          "by_service": [
+            {
+              "name": "Bookkeeping",
+              "total": 12000
+            },
+            {
+              "name": "Consulting",
+              "total": 4725
+            },
+            {
+              "name": "QBO Subscription Reimbursement",
+              "total": 720
+            }
+          ]
+        },
+        {
+          "month": "2026-10",
+          "total": 17330,
+          "by_service": [
+            {
+              "name": "Bookkeeping",
+              "total": 11350
+            },
+            {
+              "name": "Consulting",
+              "total": 4900
+            },
+            {
+              "name": "QBO Subscription Reimbursement",
+              "total": 1080
+            }
+          ]
+        },
+        {
+          "month": "2026-11",
+          "total": 7620,
+          "by_service": [
+            {
+              "name": "Bookkeeping",
+              "total": 5150
+            },
+            {
+              "name": "Consulting",
+              "total": 1750
+            },
+            {
+              "name": "QBO Subscription Reimbursement",
+              "total": 720
+            }
+          ]
+        }
+      ],
+      "billed_time": {
+        "by_month": [
+          {
+            "month": "2026-10",
+            "total_hours": 137.93,
+            "time_value": 21924.2,
+            "by_person": [
+              {
+                "name": "Staff D",
+                "hours": 37.2
+              },
+              {
+                "name": "Staff C",
+                "hours": 36.21
+              },
+              {
+                "name": "Partner B",
+                "hours": 32.31
+              },
+              {
+                "name": "Partner A",
+                "hours": 32.21
+              }
+            ]
+          },
+          {
+            "month": "2026-11",
+            "total_hours": 53.49,
+            "time_value": 9051.45,
+            "by_person": [
+              {
+                "name": "Staff D",
+                "hours": 16.3
+              },
+              {
+                "name": "Partner B",
+                "hours": 15.91
+              },
+              {
+                "name": "Partner A",
+                "hours": 13.32
+              },
+              {
+                "name": "Staff C",
+                "hours": 7.96
+              }
+            ]
+          }
+        ],
+        "by_client": [
+          {
+            "client_id": "100121",
+            "name": "City Power and Light",
+            "billed": 350,
+            "time_value": 1242,
+            "hours": 8.72,
+            "invoices": 1,
+            "realization_pct": 28.2
+          },
+          {
+            "client_id": "100117",
+            "name": "Wide World Importers",
+            "billed": 450,
+            "time_value": 1477,
+            "hours": 9.59,
+            "invoices": 1,
+            "realization_pct": 30.5
+          },
+          {
+            "client_id": "100110",
+            "name": "Woodgrove Bakery",
+            "billed": 990,
+            "time_value": 2605.95,
+            "hours": 17.03,
+            "invoices": 2,
+            "realization_pct": 38
+          },
+          {
+            "client_id": "100119",
+            "name": "Graphic Design Institute",
+            "billed": 1255,
+            "time_value": 2871.95,
+            "hours": 18.51,
+            "invoices": 2,
+            "realization_pct": 43.7
+          },
+          {
+            "client_id": "100109",
+            "name": "Proseware Inc",
+            "billed": 690,
+            "time_value": 1522.75,
+            "hours": 6.48,
+            "invoices": 1,
+            "realization_pct": 45.3
+          },
+          {
+            "client_id": "100118",
+            "name": "Fourth Coffee",
+            "billed": 750,
+            "time_value": 1579.6,
+            "hours": 7.42,
+            "invoices": 1,
+            "realization_pct": 47.5
+          },
+          {
+            "client_id": "100115",
+            "name": "Alpine Ski House",
+            "billed": 540,
+            "time_value": 1134.2,
+            "hours": 6.45,
+            "invoices": 1,
+            "realization_pct": 47.6
+          },
+          {
+            "client_id": "100111",
+            "name": "Lucerne Publishing",
+            "billed": 990,
+            "time_value": 2071.05,
+            "hours": 13.31,
+            "invoices": 2,
+            "realization_pct": 47.8
+          },
+          {
+            "client_id": "100116",
+            "name": "Blue Yonder Freight",
+            "billed": 440,
+            "time_value": 893.15,
+            "hours": 5.06,
+            "invoices": 1,
+            "realization_pct": 49.3
+          },
+          {
+            "client_id": "100113",
+            "name": "Trey Research",
+            "billed": 1250,
+            "time_value": 2408.15,
+            "hours": 12.59,
+            "invoices": 2,
+            "realization_pct": 51.9
+          },
+          {
+            "client_id": "100120",
+            "name": "Humongous Insurance",
+            "billed": 1240,
+            "time_value": 1924.8,
+            "hours": 11.57,
+            "invoices": 2,
+            "realization_pct": 64.4
+          },
+          {
+            "client_id": "100124",
+            "name": "Casey Placeholder",
+            "billed": 715,
+            "time_value": 1068.25,
+            "hours": 4.67,
+            "invoices": 1,
+            "realization_pct": 66.9
+          },
+          {
+            "client_id": "100114",
+            "name": "Coho Vineyard",
+            "billed": 690,
+            "time_value": 978.9,
+            "hours": 6.12,
+            "invoices": 1,
+            "realization_pct": 70.5
+          },
+          {
+            "client_id": "100105",
+            "name": "Adventure Works",
+            "billed": 950,
+            "time_value": 1063.5,
+            "hours": 7.77,
+            "invoices": 2,
+            "realization_pct": 89.3
+          },
+          {
+            "client_id": "100107",
+            "name": "Example Landscaping LLC",
+            "billed": 1065,
+            "time_value": 1110.25,
+            "hours": 4.58,
+            "invoices": 1,
+            "realization_pct": 95.9
+          },
+          {
+            "client_id": "100122",
+            "name": "Avery Example",
+            "billed": 540,
+            "time_value": 457.7,
+            "hours": 2.82,
+            "invoices": 1,
+            "realization_pct": 118
+          },
+          {
+            "client_id": "100123",
+            "name": "Jordan Sample",
+            "billed": 1065,
+            "time_value": 882,
+            "hours": 3.92,
+            "invoices": 1,
+            "realization_pct": 120.7
+          },
+          {
+            "client_id": "100103",
+            "name": "Tailspin Toys",
+            "billed": 1865,
+            "time_value": 1498.35,
+            "hours": 10.44,
+            "invoices": 2,
+            "realization_pct": 124.5
+          },
+          {
+            "client_id": "100102",
+            "name": "Fabrikam Studio",
+            "billed": 1665,
+            "time_value": 1278.15,
+            "hours": 9.91,
+            "invoices": 2,
+            "realization_pct": 130.3
+          },
+          {
+            "client_id": "100104",
+            "name": "Wingtip Cafe",
+            "billed": 2075,
+            "time_value": 1585.75,
+            "hours": 9.78,
+            "invoices": 2,
+            "realization_pct": 130.9
+          },
+          {
+            "client_id": "100106",
+            "name": "Sample Co",
+            "billed": 890,
+            "time_value": 559.5,
+            "hours": 6.24,
+            "invoices": 1,
+            "realization_pct": 159.1
+          },
+          {
+            "client_id": "100112",
+            "name": "Margie's Travel",
+            "billed": 1065,
+            "time_value": 490.2,
+            "hours": 5.5,
+            "invoices": 1,
+            "realization_pct": 217.3
+          },
+          {
+            "client_id": "100101",
+            "name": "Contoso Dental",
+            "billed": 1590,
+            "time_value": 272.5,
+            "hours": 2.94,
+            "invoices": 2,
+            "realization_pct": 583.5
+          }
+        ],
+        "clients_with_time": 23,
+        "billed_with_time": 23120,
+        "time_value": 30975.65,
+        "realization_pct": 74.6
+      },
+      "current_month": {
+        "month": "2026-11",
+        "billed_to_date": 7620,
+        "billed_to_date_by_service": [
+          {
+            "name": "Bookkeeping",
+            "total": 5150
+          },
+          {
+            "name": "Consulting",
+            "total": 1750
+          },
+          {
+            "name": "QBO Subscription Reimbursement",
+            "total": 720
+          }
+        ],
+        "run_rate_month": "2026-10",
+        "run_rate_total": 17330,
+        "run_rate_by_service": [
+          {
+            "name": "Bookkeeping",
+            "total": 11350
+          },
+          {
+            "name": "Consulting",
+            "total": 4900
+          },
+          {
+            "name": "QBO Subscription Reimbursement",
+            "total": 1080
+          }
+        ]
+      },
+      "line_item_invoices_read": 58,
+      "ar_aging": {
+        "current": 2295,
+        "d1_30": 2670,
+        "d31_60": 3580,
+        "d61_90": 0,
+        "d90_plus": 0
+      },
+      "ar_aging_count": {
+        "current": 4,
+        "d1_30": 3,
+        "d31_60": 5,
+        "d61_90": 0,
+        "d90_plus": 0
+      },
+      "avg_days_to_pay": 11.9,
+      "paid_invoice_count": 46,
+      "status_counts": {
+        "paid": 46,
+        "sent": 12
+      },
+      "unpaid_never_viewed": {
+        "count": 1,
+        "amount": 890
+      },
+      "service_line_coverage": {
+        "invoices_read_ok": 58,
+        "invoices_expected": 58,
+        "complete": true
+      },
+      "by_owner": {
+        "Partner A": 18980,
+        "Firm / Unassigned": 9415,
+        "Partner B": 14000
+      }
+    },
+    "client_tiers": {
+      "Gold": [
+        "Adventure Works",
+        "Contoso Dental"
+      ],
+      "Silver": [
+        "Fabrikam Studio",
+        "Litware Labs",
+        "Sample Co"
+      ],
+      "Bronze": [
+        "Example Landscaping LLC",
+        "Wingtip Cafe"
+      ]
+    },
+    "pipeline_90d": {
+      "prospect_count": 7,
+      "avg_monthly_rev_per_client": 753.48,
+      "projected_90d_revenue_if_converted": 15823.08
+    },
+    "service_items": [
+      {
+        "id": 11,
+        "name": "Bookkeeping",
+        "rate_type": "flat",
+        "amount": "450.00"
+      },
+      {
+        "id": 12,
+        "name": "Bookkeeping - Flat Rate",
+        "rate_type": "flat",
+        "amount": "600.00"
+      },
+      {
+        "id": 13,
+        "name": "Consulting",
+        "rate_type": "hourly",
+        "amount": "175.00"
+      },
+      {
+        "id": 14,
+        "name": "QBO Subscription Reimbursement",
+        "rate_type": "flat",
+        "amount": "90.00"
+      }
+    ],
+    "custom_fields_count": 3,
+    "users_resolved": 2
+  },
+  "cache": "refreshed"
+}

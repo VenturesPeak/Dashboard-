@@ -1,0 +1,405 @@
+{
+  "name": "Peak Ventures: Canopy Client Tags",
+  "nodes": [
+    {
+      "id": "fd07d111-c253-4901-821f-a02730d16b76",
+      "name": "Tags Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "<CLIENT_TAGS_WEBHOOK_PATH>",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      }
+    },
+    {
+      "id": "aadd5893-99dd-40d3-aba3-0388807765d3",
+      "name": "4x a Day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 1,7,13,19 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "61ff57a4-038d-43c6-96be-8b129b5f3920",
+      "name": "Need Re-read?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Serve the stored tags unless a re-read is due: schedule run, ?refresh=1, nothing stored yet, or older than 30 hours.\nconst sd = $getWorkflowStaticData('global');\nconst fromWeb = $('Tags Webhook').isExecuted;\nconst q = fromWeb ? ($('Tags Webhook').first().json.query || {}) : {};\nconst age = sd.updated_at ? (Date.now() - Date.parse(sd.updated_at)) / 3600000 : 1e9;\nconst need = !fromWeb || q.refresh === '1' || !sd.clients || age > 30;\nreturn [{ json: { need } }];"
+      }
+    },
+    {
+      "id": "85c77c5c-4db7-4d00-a952-9f0493ec8e42",
+      "name": "Re-read?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7bcbbcd6-b629-44ef-8eb9-9d911b4de707",
+              "leftValue": "={{ $json.need }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "76565d7c-3504-4ec0-9861-56ac8ce9f04b",
+      "name": "List Clients",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.dev.canopytax.com/public/v4/clients",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "next_cursor",
+                    "value": "={{ $response.body.next_cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.next_cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 20,
+              "requestInterval": 1000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "4503411d-c1b2-4f20-848e-e56ca2f3bb56",
+      "name": "Client IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One item per client from the list pages.\nconst out = [];\nfor (const it of $('List Clients').all()) for (const c of (it.json.clients || [])) out.push({ json: { id: c.id, name: c.name, type: c.type } });\nreturn out.length ? out : [{ json: { none: true } }];"
+      }
+    },
+    {
+      "id": "c98ceffa-4340-4605-acae-cdb2a54d4bcc",
+      "name": "Client Detail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.dev.canopytax.com/public/v4/clients/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Canopy API v4"
+        }
+      }
+    },
+    {
+      "id": "dc99093f-a5e3-48f0-a721-73ca953ea905",
+      "name": "Save Tags",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Keep {id: {name, type, tags}} for every client read OK; a failed read keeps that client's previous tags.\nconst sd = $getWorkflowStaticData('global');\nconst prev = sd.clients || {};\nconst list = $('Client IDs').all().map(i => i.json).filter(c => c.id != null);\nconst details = $('Client Detail').all();\nconst clients = {};\nlet ok = 0;\nlist.forEach((c, i) => {\n  const d = ((details[i] || {}).json || {}).client;\n  if (d && String(d.id) === String(c.id)) {\n    ok++;\n    clients[c.id] = { name: d.display_name || c.name, type: c.type, tags: (d.tags || []).map(t => t.name).filter(Boolean) };\n  } else if (prev[c.id]) {\n    clients[c.id] = prev[c.id];\n  } else {\n    clients[c.id] = { name: c.name, type: c.type, tags: [] };\n  }\n});\nif (list.length && ok / list.length >= 0.9) { sd.clients = clients; sd.updated_at = new Date().toISOString(); }\nsd.last_read = { at: new Date().toISOString(), read_ok: ok, expected: list.length };\nreturn [{ json: { saved: true } }];"
+      }
+    },
+    {
+      "id": "96973cc0-e331-493c-84c6-d5214016b8d1",
+      "name": "Tags Out",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Response: tag -> clients, plus when the tags were last read.\nconst sd = $getWorkflowStaticData('global');\nconst by = {};\nfor (const [id, c] of Object.entries(sd.clients || {})) for (const t of (c.tags || [])) {\n  (by[t] = by[t] || []).push({ id: Number(id), name: c.name, type: c.type });\n}\nfor (const t of Object.keys(by)) by[t].sort((a, b) => a.name.localeCompare(b.name));\nreturn [{ json: { ok: !!sd.clients, updated_at: sd.updated_at || null, last_read: sd.last_read || null,\n                  clients_by_tag: by, client_count: Object.keys(sd.clients || {}).length } }];"
+      }
+    },
+    {
+      "id": "80491eb9-a6d1-4884-b0df-c6f116e277fb",
+      "name": "From Webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2343769-c619-44e0-8a7c-d2b0c1c3bfe3",
+              "leftValue": "={{ $('Tags Webhook').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2e3f9fb2-545c-4e94-bf3e-6ba9a4e0ac7e",
+      "name": "Respond Tags",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tags Webhook": {
+      "main": [
+        [
+          {
+            "node": "Need Re-read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4x a Day": {
+      "main": [
+        [
+          {
+            "node": "Need Re-read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need Re-read?": {
+      "main": [
+        [
+          {
+            "node": "Re-read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-read?": {
+      "main": [
+        [
+          {
+            "node": "List Clients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tags Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Clients": {
+      "main": [
+        [
+          {
+            "node": "Client IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client IDs": {
+      "main": [
+        [
+          {
+            "node": "Client Detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Detail": {
+      "main": [
+        [
+          {
+            "node": "Save Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Tags": {
+      "main": [
+        [
+          {
+            "node": "Tags Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tags Out": {
+      "main": [
+        [
+          {
+            "node": "From Webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From Webhook?": {
+      "main": [
+        [
+          {
+            "node": "Respond Tags",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1"
+  }
+}

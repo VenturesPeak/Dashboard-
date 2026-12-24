@@ -1,0 +1,21 @@
+# secrets and local env
+.env*
+!.env.example
+
+# Vercel CLI state
+.vercel/
+.vercel-cli/
+
+# dependencies and build output (none needed, but keep them out)
+node_modules/
+.next/
+*.tsbuildinfo
+__pycache__/
+
+# archives and local data (P&L exports, Canopy pulls, settings backups)
+*.zip
+*.xlsx
+*.xls
+*.csv
+*.pdf
+local-data/

@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peak Ventures KPI Dashboard</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#192A4A; --navy-2:#243961; --ink:#1b2435; --muted:#64748b;
+    --line:#e4e8f0; --paper:#f4f6fa; --card:#ffffff;
+    --pos:#15803d; --pos-soft:#e7f3ec; --neg:#b42318; --neg-soft:#fdeceb;
+    --accent:#2f6df0; --gold:#b88a2a; --gold-soft:#fff8ec;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font:15px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 22px 60px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    border-bottom:3px solid var(--navy);padding-bottom:14px}
+  .brand{display:flex;align-items:center;gap:16px}
+  .brand img{height:50px;width:auto;display:block}
+  .brand .t{border-left:1px solid var(--line);padding-left:16px}
+  .brand h1{font-size:19px;margin:0;letter-spacing:-.01em}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .meta{text-align:right;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .meta b{color:var(--ink)}
+
+  nav.tabs{position:sticky;top:0;z-index:5;background:var(--paper);display:flex;gap:4px;flex-wrap:wrap;
+    padding:12px 0 10px;border-bottom:1px solid var(--line)}
+  nav.tabs button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;
+    font:600 13.5px Inter,sans-serif;cursor:pointer}
+  nav.tabs button:hover{background:#e9edf4;color:var(--ink)}
+  nav.tabs button.on{background:var(--navy);color:#fff}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+  .spacer{flex:1}
+  .sync{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:9px;padding:7px 13px;
+    font:600 13px Inter,sans-serif;cursor:pointer}
+  .sync:hover{background:var(--navy);color:#fff} .sync:disabled{opacity:.6;cursor:wait}
+  .hint{font-size:12.5px;color:var(--muted)} .hint.ok{color:var(--pos)} .hint.bad{color:var(--neg)}
+  .drop{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed #b7c2d6;border-radius:10px;
+    padding:7px 14px;background:#fff;cursor:pointer;font-size:13px;color:var(--muted)}
+  .drop:hover,.drop.over{border-color:var(--navy);color:var(--navy)} .drop b{color:var(--ink)}
+
+  section.tab{display:none} section.tab.on{display:block}
+  .secttl{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+  .secttl span{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);font-weight:700}
+  .secttl::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px 14px;
+    box-shadow:0 1px 2px #1b24350a}
+  .tile .k{font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:8px;min-height:32px;padding-right:20px}
+  .tile .v{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .tile .d{margin-top:9px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px}
+  .d.up{background:var(--pos-soft);color:var(--pos)} .d.down{background:var(--neg-soft);color:var(--neg)}
+  .d.flat{background:#eef1f6;color:var(--muted)}
+  .tile .sub{margin-top:8px;font-size:12px;color:var(--muted)}
+  .tile.hero{background:linear-gradient(160deg,#1d3157,#192A4A);color:#fff;border-color:#192A4A}
+  .tile.hero .k,.tile.hero .sub{color:#aebbd4}
+  .tile.ghost{border-style:dashed} .tile.ghost .v{color:#aab4c4}
+  .info{position:absolute;top:11px;right:11px;width:18px;height:18px;border-radius:50%;border:1px solid #c6cfdc;
+    background:#fff;color:var(--muted);font:700 11px Inter,sans-serif;cursor:pointer;line-height:15px;padding:0}
+  .tile.hero .info{background:transparent;border-color:#6d7fa3;color:#aebbd4}
+  .info:hover{border-color:var(--navy);color:var(--navy)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .panel h3{margin:0 0 12px;font-size:14px;font-weight:700}
+  .panel canvas{max-height:300px}
+  .note{background:var(--gold-soft);border:1px solid #f0dcae;color:#7a5618;border-radius:12px;padding:11px 15px;font-size:13px;margin:10px 0}
+  .note.bad{background:var(--neg-soft);border-color:#f0b4ae;color:#8a2018}
+  .sub-note{font-size:12px;color:var(--muted);margin-top:10px}
+
+  ul.watch{list-style:none;margin:0;padding:0}
+  ul.watch li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #eef1f5;font-size:14px}
+  ul.watch li:last-child{border-bottom:0}
+  .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}
+  .dot.g{background:var(--pos)} .dot.r{background:var(--neg)} .dot.y{background:var(--gold)} .dot.n{background:#aab4c4}
+
+  table.mini{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+  table.mini th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:5px 4px}
+  table.mini td{padding:5px 4px;border-bottom:1px solid #f0f2f6}
+  table.mini td:nth-child(n+2),table.mini th:nth-child(n+2){text-align:right}
+  table.mini tr.tot td{font-weight:700;border-bottom:0}
+
+  table.defs{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table.defs th{background:#f0f3f8;text-align:left;padding:9px 10px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  table.defs td{padding:10px;border-top:1px solid #eef1f5;vertical-align:top}
+  table.defs td:first-child{font-weight:700;width:20%}
+  table.defs tr.flash td{background:#fff6dd}
+  .src{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;margin:0 4px 4px 0}
+  .src.qbo{background:#e6f4ea;color:#1d6b35} .src.canopy{background:#e8eefc;color:#2a4f9e}
+  .src.manual{background:#fff1d6;color:#8a6014} .src.csv{background:#eef1f6;color:#555}
+
+  form.settings{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  form.settings .full{grid-column:1/-1}
+  form.settings fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0;background:#fff}
+  form.settings legend{font-weight:700;font-size:13px;padding:0 6px;color:var(--navy)}
+  form.settings label{display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px}
+  form.settings label small{color:var(--muted);font-weight:400}
+  form.settings input,form.settings textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  form.settings textarea{min-height:70px;resize:vertical}
+  .save{background:var(--navy);color:#fff;border:0;border-radius:9px;padding:11px 20px;font:600 14px Inter,sans-serif;cursor:pointer}
+  .save:disabled{opacity:.6}
+
+  body.tv nav.tabs,body.tv .bar,body.tv .info{display:none}
+  body.tv .wrap{max-width:none;padding:18px 28px}
+  footer{margin-top:34px;color:var(--muted);font-size:12px;text-align:center}
+  @media(max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}.grid2,form.settings{grid-template-columns:1fr}}
+  @media(max-width:560px){.tiles{grid-template-columns:1fr}.brand .t{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="peak-logo.png" alt="Peak Ventures">
+      <div class="t"><h1>KPI Dashboard</h1><p>Financial &amp; practice performance</p></div>
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview">Overview</button>
+    <button data-tab="financials">Financials</button>
+    <button data-tab="growth">Growth &amp; Pipeline</button>
+    <button data-tab="billing">Billing &amp; AR</button>
+    <button data-tab="time">Time &amp; WIP</button>
+    <button data-tab="settings">Settings</button>
+    <button data-tab="definitions">Definitions</button>
+  </nav>
+
+  <div class="bar">
+    <button class="sync" id="syncBtn" type="button">↻ Sync Canopy Live</button>
+    <span class="hint" id="syncState"></span>
+    <div class="spacer"></div>
+    <label class="drop" id="drop">
+      <span>⬆︎ Drop the QuickBooks P&amp;L <b>(Excel export)</b></span>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv,.pdf" hidden>
+    </label>
+  </div>
+  <div id="status"></div>
+
+  <!-- OVERVIEW -->
+  <section class="tab" data-tab="overview">
+    <div class="secttl"><span>At a glance</span></div>
+    <div class="tiles" id="ovTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Watch list</h3><ul class="watch" id="watch"></ul></div>
+      <div class="panel"><h3>Revenue by service line · this period vs prior year</h3><canvas id="ovRevChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- FINANCIALS (QBO) -->
+  <section class="tab" data-tab="financials">
+    <div class="secttl"><span>Revenue · QuickBooks</span></div>
+    <div class="tiles" id="revTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Revenue by service line</h3><canvas id="svcChart"></canvas></div>
+      <div class="panel"><h3>Income vs expenses vs net operating income</h3><canvas id="ieChart"></canvas></div>
+    </div>
+    <div class="secttl"><span>Profitability · QuickBooks</span></div>
+    <div class="tiles" id="profTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Expense composition · % of income</h3><canvas id="expChart"></canvas><div id="expPct"></div></div>
+      <div class="panel"><h3>Net income · current vs prior year</h3><canvas id="niChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- GROWTH (Canopy + manual) -->
+  <section class="tab" data-tab="growth">
+    <div class="secttl"><span>Growth · Canopy + monthly entries</span></div>
+    <div class="tiles" id="growthTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Goals · actual vs monthly goal</h3><canvas id="goalChart"></canvas>
+        <div class="sub-note">Goals and the manual monthly counts are set in the Settings tab.</div></div>
+      <div class="panel"><h3>Client book · business vs individual vs prospects</h3><canvas id="mixChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- BILLING & AR (Canopy) -->
+  <section class="tab" data-tab="billing">
+    <div class="secttl"><span>Billing &amp; collections · Canopy</span></div>
+    <div class="tiles" id="billTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Accounts receivable aging</h3><canvas id="agingChart"></canvas><div class="sub-note" id="agingNote"></div></div>
+      <div class="panel"><h3>Billed vs collected by month</h3><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="secttl"><span>Revenue by service level · Canopy</span></div>
+    <div class="tiles" id="svcTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Billed by service level, by invoice month</h3><canvas id="monthSvcChart"></canvas></div>
+      <div class="panel"><h3 id="channelTitle">Revenue by channel</h3><canvas id="channelChart"></canvas><div class="sub-note" id="channelNote"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Top 5 clients by billed revenue</h3><canvas id="topChart"></canvas></div>
+      <div class="panel"><h3>Revenue per invoice and per client, trended</h3><canvas id="rpiChart"></canvas></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Billed by invoice owner</h3><div id="ownerTable"></div></div>
+      <div class="panel"><h3>Invoice status</h3><div id="statusTable"></div></div>
+    </div>
+  </section>
+
+  <!-- TIME & WIP -->
+  <section class="tab" data-tab="time">
+    <div class="secttl"><span>Time, WIP &amp; margin</span></div>
+    <div class="note" id="timeNote"></div>
+    <div class="tiles" id="timeTiles"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Billed hours by person, by month</h3><canvas id="timeChart"></canvas></div>
+      <div class="panel"><h3>Billed vs time value, by client (lowest first)</h3><div id="realTable"></div>
+        <div class="sub-note">Time value = hours on the invoice × each person's standard rate in Canopy. Under 100% means the client was billed less than the time spent, the usual sign of a flat fee that is too low.</div></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab" data-tab="settings">
+    <div class="secttl"><span>Settings · shared by every screen</span></div>
+    <div class="note">These numbers feed the dashboard for everyone (office monitor and laptops). Saving needs the edit code.
+      Blank means “not set”: the matching tile stays a placeholder.</div>
+    <form class="settings" id="setForm" autocomplete="off">
+      <fieldset>
+        <legend>Targets</legend>
+        <label for="s_budget">Annual revenue budget <small>($, fiscal year)</small></label>
+        <input id="s_budget" type="number" min="0" step="any" placeholder="e.g. 500000">
+        <label for="s_fy">Fiscal year</label>
+        <input id="s_fy" type="number" min="2020" step="1">
+        <label for="s_head">Team headcount <small>(people producing billable work)</small></label>
+        <input id="s_head" type="number" min="0" step="0.5" placeholder="e.g. 5">
+        <label for="s_rpc">Revenue per client target <small>($ per client)</small></label>
+        <input id="s_rpc" type="number" min="0" step="any">
+      </fieldset>
+      <fieldset>
+        <legend>Monthly goals</legend>
+        <label for="s_gel">Engagement letters signed per month</label><input id="s_gel" type="number" min="0" step="1">
+        <label for="s_gdb">Client dashboards presented per month</label><input id="s_gdb" type="number" min="0" step="1">
+        <label for="s_gnet">Networking / prospect meetings per month</label><input id="s_gnet" type="number" min="0" step="1">
+        <label for="s_gpc">Profit cents per month</label><input id="s_gpc" type="number" min="0" step="any">
+      </fieldset>
+      <fieldset>
+        <legend>Monthly actuals (entered by hand)</legend>
+        <label for="s_month">Month</label><input id="s_month" type="month">
+        <label for="s_anet">Networking / prospect meetings held</label><input id="s_anet" type="number" min="0" step="1">
+        <label for="s_apc">Profit cents</label><input id="s_apc" type="number" min="0" step="any">
+      </fieldset>
+      <fieldset>
+        <legend>Definitions Peak owns</legend>
+        <label for="s_pcdef">What “Profit cents” means at Peak</label>
+        <textarea id="s_pcdef" maxlength="500" placeholder="Peak's own definition, shown on the Profit cents tile"></textarea>
+      </fieldset>
+      <div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <input id="s_code" placeholder="Edit code" style="max-width:240px">
+        <button class="save" id="s_save" type="submit">Save settings</button>
+        <span class="hint" id="s_state"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- DEFINITIONS -->
+  <section class="tab" data-tab="definitions">
+    <div class="secttl"><span>KPI definitions</span></div>
+    <p class="hint" style="margin:0 0 12px">Every number on this dashboard: what it means, where it comes from and how it is calculated.
+      Tap <b>i</b> on any tile to jump here. For the office monitor, add <b>#tv</b> to the address to rotate the main tabs every 30 seconds.</p>
+    <div id="defsTable"></div>
+  </section>
+
+  <footer>Peak Ventures KPI Dashboard · built by Ampra · QuickBooks from the uploaded P&amp;L · Canopy live via Peak's n8n</footer>
+</div>
+
+<script src="config.js"></script>
+<script>
+// ===================== config =====================
+// Endpoints come from config.js (window.KPI_CONFIG). A value that is empty or still a <PLACEHOLDER> means
+// "no backend": the page then runs on seed.json and this browser's saved data only.
+const CFG=window.KPI_CONFIG||{};
+const cfgUrl=v=>{ const s=String(v==null?'':v).trim(); return s&&!/[<>]/.test(s)?s:''; };
+const CANOPY_URL=cfgUrl(CFG.dataUrl), SETTINGS_URL=cfgUrl(CFG.settingsUrl), SAVE_URL=cfgUrl(CFG.settingsSaveUrl);
+const withQ=(u,q)=>u+(u.includes('?')?'&':'?')+q;
+// Whose hours the "EBH billed hours" tile shows (config.js partnerHoursMatch; empty = nobody).
+const PARTNER_RE=(()=>{ const m=String(CFG.partnerHoursMatch||'').trim(); if(!m) return null;
+  try{ return new RegExp(m,'i'); }catch(e){ return new RegExp(m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'); } })();
+const NAVY='#192A4A', ACC='#2f6df0', GREY='#c3ccdb';
+const F={money(n){const s=n<0?'-':'';n=Math.abs(+n||0);return s+'$'+Math.round(n).toLocaleString();},
+  pct(n){return (n>=0?'+':'')+n.toFixed(1)+'%';}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money$=v=>'$'+Math.round(v).toLocaleString();
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+
+// ===================== definitions (every KPI) =====================
+const DEF={
+ rev_total:{g:'Financials',n:'Total revenue',src:['qbo'],w:'All income booked in the period of the uploaded QuickBooks Profit & Loss.',f:'“Total for Income” line of the P&L. Change = vs the prior-year column of the same report.'},
+ rev_line:{g:'Financials',n:'Revenue by service line',src:['qbo'],w:'Income split by QuickBooks income account (Bookkeeping, Consulting, Tax, QBO subscription reimbursement).',f:'Each income line, and its share of total revenue. Change = vs prior-year column.'},
+ rev_fye:{g:'Financials',n:'Projected full-year revenue',src:['qbo'],w:'Where the year lands if the current pace holds.',f:'Revenue for the P&L period ÷ months in the period × 12. Growth track = this projection vs the same projection on prior-year figures. The Canopy 90-day pipeline is shown separately in Growth.'},
+ ytd_budget:{g:'Financials',n:'YTD vs budget (gap to goal)',src:['qbo','manual'],w:'Revenue so far against the share of the annual budget that should be earned by now.',f:'Budget to date = annual budget (Settings) × months in the P&L period ÷ 12. Gap = revenue − budget to date. Also shows % of the full-year budget already earned.'},
+ noi:{g:'Financials',n:'Net operating income (NOI)',src:['qbo'],w:'Profit from operations before other income and other expenses (guaranteed payments, interest).',f:'“Net Operating Income” line of the P&L.'},
+ noi_pct:{g:'Financials',n:'NOI margin',src:['qbo'],w:'Share of revenue kept as operating profit.',f:'NOI ÷ total revenue. Change shown in percentage points vs prior year.'},
+ net_income:{g:'Financials',n:'Net income',src:['qbo'],w:'Bottom line after other expenses such as partner guaranteed payments and interest.',f:'“Net Income” line of the P&L.'},
+ payroll_pct:{g:'Financials',n:'Payroll % of revenue',src:['qbo'],w:'How much of revenue goes to people costs.',f:'“Total for Payroll & benefits” ÷ total revenue.'},
+ exp_pct:{g:'Financials',n:'Expenses as % of income',src:['qbo'],w:'Each major expense category as a share of revenue.',f:'Expense line ÷ total revenue. “Other” = total expenses minus the categories listed.'},
+ rev_head:{g:'Financials',n:'Revenue per team member',src:['qbo','manual'],w:'Revenue generated per person.',f:'Revenue for the P&L period ÷ headcount (Settings). Sub-line: projected full-year revenue ÷ headcount.'},
+ active_clients:{g:'Growth',n:'Active clients / prospects',src:['canopy'],w:'Size of the client book in Canopy.',f:'Canopy client records of type Client (active) and type Prospect. Business vs individual uses Canopy’s business flag.'},
+ eng_letters:{g:'Growth',n:'Engagement letters signed',src:['canopy','manual'],w:'Signed engagement letters vs the monthly goal.',f:'Canopy tasks with “Engagement” in the name that are eSign requests in Complete status. Canopy’s task list returns all-time completions, not just this month. Goal is set in Settings.'},
+ dashboards:{g:'Growth',n:'Client dashboards (tagged in Canopy)',src:['canopy'],w:'Clients who receive a KPI dashboard from Peak.',f:'Active Canopy clients carrying the “Dashboard” tag. Canopy only returns tags on each client’s own record, so Peak’s n8n reads all client records four times a day.'},
+ pipeline:{g:'Growth',n:'Projected revenue · next 90 days',src:['canopy'],w:'Revenue the prospect list would add over 90 days if every prospect converted (an upper bound, useful for hiring timing).',f:'Prospects × average revenue per client in the last full month × 3.'},
+ networking:{g:'Growth',n:'Networking / prospect meetings',src:['manual'],w:'Business development meetings held vs goal.',f:'Monthly count entered in Settings vs the monthly goal in Settings. Can move to a calendar feed later.'},
+ profit_cents:{g:'Growth',n:'Profit cents',src:['manual'],w:'Peak’s own measure; the definition is entered by Peak in Settings.',f:'Monthly figure entered in Settings vs the monthly goal in Settings.'},
+ billed:{g:'Billing & AR',n:'Total billed',src:['canopy'],w:'Everything invoiced through Canopy (Canopy billing started September 2026).',f:'Sum of non-draft Canopy invoice totals.'},
+ collected:{g:'Billing & AR',n:'Collected',src:['canopy'],w:'Cash received against Canopy invoices.',f:'Sum of payments applied to non-draft invoices. % = collected ÷ billed.'},
+ open_ar:{g:'Billing & AR',n:'Open AR',src:['canopy'],w:'Amount clients still owe.',f:'Sum of open invoice balances. Status counts show how many invoices are sent (unpaid) vs paid.'},
+ ar_aging:{g:'Billing & AR',n:'AR aging',src:['canopy'],w:'How late the money owed is.',f:'Open balances grouped by days past the invoice due date: current, 1–30, 31–60, 61–90, 90+. Counted at the time of the last Canopy sync.'},
+ days_to_pay:{g:'Billing & AR',n:'Average days to pay',src:['canopy'],w:'How quickly clients pay.',f:'Average of (paid date − invoice date) across paid invoices.'},
+ unviewed:{g:'Billing & AR',n:'Unpaid invoices not opened in Canopy',src:['canopy'],w:'Open invoices with no “viewed” timestamp in Canopy.',f:'Count and balance of open invoices where Canopy has no viewed date. Invoices also sync to QuickBooks, so a client who opens or pays in QuickBooks will not show as viewed here.'},
+ rev_client:{g:'Billing & AR',n:'Average revenue per client',src:['canopy','manual'],w:'Average billed per client in a month vs the monthly target.',f:'Last full invoice month: total billed ÷ distinct clients billed that month. Target set in Settings (default $1,000).'},
+ top5:{g:'Billing & AR',n:'Top 5 client concentration',src:['canopy'],w:'Dependence on the largest clients, by name.',f:'Billed revenue of the 5 largest clients ÷ total billed, over every Canopy invoice so far.'},
+ svc_split:{g:'Billing & AR',n:'Revenue by channel / service level',src:['canopy'],w:'Billing split by Canopy service item: BK – fixed investment (“Bookkeeping - Flat Rate”), other BK, Consulting, QBO reimbursement.',f:'Sum of the visible invoice lines by Canopy service item, over every Canopy invoice so far (the date range is shown on each tile and chart). Hidden time-entry lines are left out, so the total equals Total billed. Tax is not a Canopy service item, so it appears only in the QuickBooks figures.'},
+ month_svc:{g:'Billing & AR',n:'Last month billed / billed by month',src:['canopy'],w:'What a full month of billing looks like, by service level.',f:'Visible invoice lines grouped by invoice month and service level. A projection of the current month by time (excluding Peak’s own record and flat-rate clients) needs the time logged this month, which comes with the Time/WIP export.'},
+ rpi_trend:{g:'Billing & AR',n:'Revenue per invoice / per client, trended',src:['canopy'],w:'Whether average invoice and client value is rising.',f:'Per invoice month: total billed ÷ invoices, and total billed ÷ distinct clients.'},
+ by_owner:{g:'Billing & AR',n:'Billed by invoice owner',src:['canopy'],w:'Billing credited to each team member.',f:'Sum of invoice totals by the Canopy invoice owner. Invoices with no owner show as “Firm / Unassigned”, so this is only as complete as owner assignment in Canopy.'},
+ billed_hours:{g:'Time & WIP',n:'Billed hours',src:['canopy'],w:'Hours of staff time that went onto invoices.',f:'Canopy attaches the time entries behind each invoice as hidden lines. This sums their hours by the month the time was logged, per person. Time not yet invoiced is not included.'},
+ ebh_time:{g:'Time & WIP',n:'EBH billed hours',src:['canopy'],w:'Partner EBH’s hours that went onto invoices.',f:'Hidden time-entry lines on Canopy invoices where the person is partner EBH (matched by partnerHoursMatch in config.js), by month logged.'},
+ flat_margin:{g:'Time & WIP',n:'Realization: billed vs time value',src:['canopy'],w:'Whether clients are billed for the time they take (flat-rate check, by client).',f:'Billed amount ÷ (hours on the invoice × each person’s standard rate in Canopy), for invoices that carry time entries. Under 100% means billed below the time value.'},
+ wip:{g:'Time & WIP',n:'Unbilled WIP',src:['csv'],w:'Work done but not yet invoiced.',f:'Pending: needs the Canopy Time/WIP export, because unbilled time is not on any invoice yet.'},
+ utilization:{g:'Time & WIP',n:'Team utilization',src:['csv'],w:'Billable time vs total time, excluding Peak Admin.',f:'Pending: needs total hours including non-billable Peak Admin time, which is only in the Time/WIP export.'},
+};
+const SRC_LABEL={qbo:'QuickBooks P&L',canopy:'Canopy (live)',manual:'Settings (entered by Peak)',csv:'Time/WIP export (pending)'};
+
+// ===================== tiles =====================
+function info(id){return id?`<button class="info" type="button" data-def="${id}" title="${esc(DEF[id]?DEF[id].w:'')}">i</button>`:'';}
+function tile(k,v,d,sub,hero,def){
+  const dd=d?`<div class="d ${d.cls}">${d.cls==='up'?'▲':d.cls==='down'?'▼':'–'} ${d.txt}</div>`:'';
+  return `<div class="tile ${hero?'hero':''}">${info(def)}<div class="k">${k}</div><div class="v">${v}</div>${dd}${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+}
+function ghost(k,why,def){return `<div class="tile ghost">${info(def)}<div class="k">${k}</div><div class="v">–</div><div class="sub">${why}</div></div>`;}
+function delta(cur,py){ if(!py) return {cls:'flat',txt:'no PY'}; const d=(cur/py-1)*100;
+  return {cls:d>0.05?'up':(d<-0.05?'down':'flat'),txt:F.pct(d)+' YoY'}; }
+function goalD(actual,goal,unit){ if(goal==null) return null;
+  return {cls:actual>=goal?'up':'down',txt:actual+' vs goal '+goal+(unit||'')}; }
+
+// ===================== charts (created when their tab is visible) =====================
+let charts={};
+function chart(id,cfg){ const el=document.getElementById(id); if(!el||!el.offsetParent) return;
+  if(charts[id]) charts[id].destroy(); charts[id]=new Chart(el,cfg); }
+const bar=(labels,sets,opt)=>({type:'bar',data:{labels,datasets:sets},
+  options:Object.assign({plugins:{legend:{position:'bottom'}},scales:{y:{ticks:{callback:money$}}}},opt||{})});
+
+// ===================== state =====================
+const S={pnl:null, canopy:null, settings:null};
+const SET_DEFAULT={fiscal_year:2026,annual_revenue_budget:null,headcount:null,
+  goals:{engagement_letters_per_month:3,dashboards_per_month:2,rev_per_client_target:1000,networking_meetings_per_month:null,profit_cents_per_month:null},
+  monthly:{},profit_cents_definition:''};
+const thisMonth=()=>((S.canopy&&S.canopy.canopy_kpis&&(S.canopy.canopy_kpis.invoicing||{}).current_month||{}).month)||new Date().toISOString().slice(0,7);
+const monthIdx=w=>{ w=String(w||'').toLowerCase(); return w.length>=3?MONTHS.findIndex(m=>m.startsWith(w.slice(0,3))&&m.startsWith(w)):-1; };
+const monthName=ym=>{ const [y,m]=String(ym||'').split('-'); return m?MONTHS[+m-1].slice(0,3).replace(/^./,c=>c.toUpperCase())+' '+y:String(ym||''); };
+const periodLabel=bp=>{ if(!bp||!bp.from) return 'all Canopy billing'; const f=d=>{const x=new Date(d+'T12:00:00'); return x.getDate()+' '+MONTHS[x.getMonth()].slice(0,3).replace(/^./,c=>c.toUpperCase());};
+  return 'invoices '+f(bp.from)+(bp.to&&bp.to!==bp.from?' to '+f(bp.to):'')+' '+String(bp.to||bp.from).slice(0,4); };
+function monthsInPeriod(p){ const m=String(p||'').toLowerCase().match(/[a-z]+/g)||[];
+  const idx=m.map(monthIdx).filter(i=>i>=0); if(!idx.length) return 0; if(idx.length===1) return 1; const d=idx[idx.length-1]-idx[0]+1; return d>0?d:d+12; }
+
+function qbo(){
+  if(!S.pnl) return null;
+  const L={}; S.pnl.lines.forEach(l=>{ if(!(l.label in L)) L[l.label]=l; }); const g=k=>L[k]||{cur:0,py:0};
+  const inc=g('Total for Income'), mo=monthsInPeriod(S.pnl.period);
+  return {L,g,inc,noi:g('Net Operating Income'),ni:g('Net Income'),exp:g('Total for Expenses'),
+    payroll:g('Total for Payroll & benefits'),mo,
+    svc:['Bookkeeping','Consulting','Tax','QBO subscription reimbursement'].map(n=>({n,...g(n)})),
+    fye:mo?inc.cur/mo*12:0, fyePy:(mo&&inc.py)?inc.py/mo*12:0};
+}
+
+// ===================== render: overview =====================
+function renderOverview(){
+  const q=qbo(), set=S.settings||SET_DEFAULT, k=(S.canopy||{}).canopy_kpis||null;
+  const inv=k?k.invoicing||{}:{}, cl=k?k.clients||{}:{}, pipe=k?k.pipeline_90d||{}:{};
+  let h='';
+  if(q){
+    h+=tile('Total revenue · '+esc(S.pnl.period),F.money(q.inc.cur),delta(q.inc.cur,q.inc.py),'QuickBooks',true,'rev_total');
+    const np=q.inc.cur?q.noi.cur/q.inc.cur*100:0, npp=q.inc.py?q.noi.py/q.inc.py*100:0;
+    h+=tile('NOI margin',np.toFixed(1)+'%',{cls:np>=npp?'up':'down',txt:(np-npp>=0?'+':'')+(np-npp).toFixed(1)+' pts YoY'},F.money(q.noi.cur)+' net operating income',false,'noi_pct');
+    h+=tile('Projected full-year revenue',F.money(q.fye),q.fyePy?{cls:q.fye>=q.fyePy?'up':'down',txt:F.pct((q.fye/q.fyePy-1)*100)+' growth track'}:null,'Run-rate',false,'rev_fye');
+    h+=budgetTile(q,set);
+  }
+  if(k){
+    h+=tile('Active clients',String(cl.active_clients||0),null,(cl.prospects||0)+' prospects',false,'active_clients');
+    h+=tile('Open AR',F.money(inv.open_ar_balance||0),null,(inv.avg_days_to_pay!=null?'Avg '+inv.avg_days_to_pay+' days to pay':''),false,'open_ar');
+    const t=(set.goals||{}).rev_per_client_target, rpc=inv.avg_rev_per_billed_client||0;
+    h+=tile('Avg revenue per client',F.money(rpc),t?{cls:rpc>=t?'up':'down',txt:F.pct((rpc/t-1)*100)+' vs $'+t.toLocaleString()+' target'}:null,'Per client, '+(inv.avg_rev_per_client_month?monthName(inv.avg_rev_per_client_month):'Canopy billing'),false,'rev_client');
+    h+=tile('Projected revenue · next 90 days',F.money(pipe.projected_90d_revenue_if_converted||0),null,(pipe.prospect_count||0)+' prospects, if all convert',false,'pipeline');
+  }
+  document.getElementById('ovTiles').innerHTML=h||'<div class="note">Loading…</div>';
+
+  const W=[]; const add=(c,t)=>W.push(`<li><span class="dot ${c}"></span><span>${t}</span></li>`);
+  const goals=set.goals||{}, mon=(set.monthly||{})[thisMonth()]||{};
+  if(k){
+    const el=(k.growth||{}).engagement_letters||{}, db=(k.growth||{}).dashboards_presented||{};
+    if(goals.engagement_letters_per_month!=null) add((el.esign_completed||0)>=goals.engagement_letters_per_month?'g':'r',
+      `Engagement letters signed: <b>${el.esign_completed||0}</b> vs goal ${goals.engagement_letters_per_month}/mo · ${el.esign_with_client||0} still with clients`);
+    if(db.tagged_clients) add(db.tagged_clients.length?'g':'n',
+      `Clients tagged “Dashboard” in Canopy: <b>${db.tagged_clients.length}</b>${db.tagged_clients.length?' ('+esc(db.tagged_clients.join(', '))+')':''}`);
+    const ag=inv.ar_aging||{}, late=(ag.d1_30||0)+(ag.d31_60||0)+(ag.d61_90||0)+(ag.d90_plus||0);
+    if(late>0) add((ag.d61_90||0)+(ag.d90_plus||0)>0?'r':'y',`<b>${F.money(late)}</b> of AR is past due (${F.money(ag.d1_30||0)} at 1–30 days, ${F.money((ag.d31_60||0)+(ag.d61_90||0)+(ag.d90_plus||0))} older)`);
+    const uv=inv.unpaid_never_viewed||{};
+    if(uv.count) add('y',`${uv.count} unpaid invoices (${F.money(uv.amount)}) have not been opened in Canopy. Clients may be using QuickBooks instead; worth a check.`);
+  }
+  if(goals.networking_meetings_per_month!=null) add(mon.networking_meetings!=null&&mon.networking_meetings>=goals.networking_meetings_per_month?'g':'r',
+    `Networking meetings: <b>${mon.networking_meetings==null?'not entered':mon.networking_meetings}</b> vs goal ${goals.networking_meetings_per_month}/mo`);
+  if(goals.profit_cents_per_month!=null) add(mon.profit_cents!=null&&mon.profit_cents>=goals.profit_cents_per_month?'g':'r',
+    `Profit cents: <b>${mon.profit_cents==null?'not entered':mon.profit_cents}</b> vs goal ${goals.profit_cents_per_month}/mo`);
+  if(S.pnl){ const end=(String(S.pnl.period).toLowerCase().match(/[a-z]+/g)||[]).filter(x=>monthIdx(x)>=0); const endIdx=monthIdx(end[end.length-1]);
+    const yr=+(String(S.pnl.period).match(/\d{4}/)||[0])[0]; const now=new Date();
+    const age=(now.getFullYear()-yr)*12+(now.getMonth()-endIdx);
+    if(endIdx>=0&&yr&&age>=2) add('y',`QuickBooks figures run to ${MONTHS[endIdx][0].toUpperCase()+MONTHS[endIdx].slice(1)} ${yr}. Drop a newer P&amp;L to refresh them.`); }
+  const missing=[]; if(set.annual_revenue_budget==null) missing.push('annual budget'); if(set.headcount==null) missing.push('headcount');
+  if(!set.profit_cents_definition) missing.push('profit cents definition'); if(goals.networking_meetings_per_month==null) missing.push('networking goal');
+  if(goals.profit_cents_per_month==null) missing.push('profit cents goal');
+  if(missing.length) add('n','Not set yet in Settings: '+missing.join(', ')+'.');
+  document.getElementById('watch').innerHTML=W.join('')||'<li><span class="dot g"></span><span>Nothing needs attention.</span></li>';
+}
+function budgetTile(q,set){
+  const b=set.annual_revenue_budget; if(b==null||!q.mo) return ghost('YTD vs budget (gap to goal)','Set the annual budget in Settings','ytd_budget');
+  const todate=b*q.mo/12, gap=q.inc.cur-todate;
+  return tile('YTD vs budget',(gap>=0?'+':'')+F.money(gap),{cls:gap>=0?'up':'down',txt:(b?q.inc.cur/b*100:0).toFixed(0)+'% of annual budget'},
+    'Budget to date '+F.money(todate)+' of '+F.money(b),false,'ytd_budget');
+}
+
+// ===================== render: financials =====================
+function renderFinancials(){
+  const q=qbo(); if(!q) return; const set=S.settings||SET_DEFAULT;
+  const np=q.inc.cur?q.noi.cur/q.inc.cur*100:0, npp=q.inc.py?q.noi.py/q.inc.py*100:0;
+  document.getElementById('revTiles').innerHTML=
+    tile('Total revenue',F.money(q.inc.cur),delta(q.inc.cur,q.inc.py),'Period to date',true,'rev_total')
+    +q.svc.filter(s=>s.cur).map(s=>tile(s.n,F.money(s.cur),delta(s.cur,s.py),(q.inc.cur?(s.cur/q.inc.cur*100).toFixed(0):0)+'% of revenue',false,'rev_line')).join('')
+    +(q.mo?tile('Projected full-year revenue',F.money(q.fye),q.fyePy?{cls:q.fye>=q.fyePy?'up':'down',txt:F.pct((q.fye/q.fyePy-1)*100)+' growth track'}:null,'Run-rate: '+q.mo+' months × 12',false,'rev_fye'):ghost('Projected full-year revenue','Needs a P&L with a month range','rev_fye'))
+    +budgetTile(q,set)
+    +(set.headcount?tile('Revenue per team member',F.money(q.inc.cur/set.headcount),null,F.money(q.fye/set.headcount)+' projected full year · '+set.headcount+' people',false,'rev_head'):ghost('Revenue per team member','Set headcount in Settings','rev_head'));
+  document.getElementById('profTiles').innerHTML=
+    tile('Net operating income',F.money(q.noi.cur),delta(q.noi.cur,q.noi.py),'',true,'noi')
+    +tile('NOI margin',np.toFixed(1)+'%',{cls:np>=npp?'up':'down',txt:(np-npp>=0?'+':'')+(np-npp).toFixed(1)+' pts YoY'},'',false,'noi_pct')
+    +tile('Net income',F.money(q.ni.cur),delta(q.ni.cur,q.ni.py),'After guaranteed payments',false,'net_income')
+    +tile('Payroll % of revenue',(q.inc.cur?q.payroll.cur/q.inc.cur*100:0).toFixed(0)+'%',null,F.money(q.payroll.cur)+' total',false,'payroll_pct');
+}
+function chartsFinancials(){
+  const q=qbo(); if(!q) return;
+  const names=q.svc.map(s=>s.n==='QBO subscription reimbursement'?'QBO reimb.':s.n);
+  chart('svcChart',bar(names,[{label:'Current',data:q.svc.map(s=>s.cur),backgroundColor:NAVY,borderRadius:5},{label:'Prior year',data:q.svc.map(s=>s.py),backgroundColor:GREY,borderRadius:5}]));
+  chart('ieChart',bar(['Income','Expenses','Net op. income'],[
+    {label:'Current',data:[q.inc.cur,q.exp.cur,q.noi.cur],backgroundColor:[NAVY,'#b42318',ACC],borderRadius:5},
+    {label:'Prior year',data:[q.inc.py,q.exp.py,q.noi.py],backgroundColor:[GREY,'#e9c2bd','#bcd0f7'],borderRadius:5}]));
+  const cats=S.pnl.lines.filter(l=>['Total for Payroll & benefits','Outside services','Software','Total for Insurance','Legal & professional services','Office lease','Travel'].includes(l.label))
+    .map(l=>({n:l.label.replace('Total for ',''),v:l.cur})).sort((a,b)=>b.v-a.v);
+  const all=[...cats,{n:'Other',v:Math.max(q.exp.cur-cats.reduce((s,c)=>s+c.v,0),0)}];
+  const pi=v=>q.inc.cur?v/q.inc.cur*100:0;
+  chart('expChart',{type:'doughnut',data:{labels:all.map(c=>c.n+' · '+pi(c.v).toFixed(1)+'%'),datasets:[{data:all.map(c=>c.v),
+    backgroundColor:[NAVY,'#2c4a7e','#3f63a6','#5a7fc0','#86a3d4','#b0c3e4','#d8e1f0','#eef2f8']}]},
+    options:{plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:c=>' '+F.money(c.raw)+' · '+pi(c.raw).toFixed(1)+'% of income'}}}}});
+  document.getElementById('expPct').innerHTML=`<table class="mini"><tr><th>Expense</th><th>Amount</th><th>% of income</th></tr>`
+    +all.map(c=>`<tr><td>${c.n}</td><td>${F.money(c.v)}</td><td>${pi(c.v).toFixed(1)}%</td></tr>`).join('')
+    +`<tr class="tot"><td>Total expenses</td><td>${F.money(q.exp.cur)}</td><td>${pi(q.exp.cur).toFixed(1)}%</td></tr></table>`;
+  chart('niChart',bar(['Prior year','Current'],[{data:[q.ni.py,q.ni.cur],backgroundColor:[GREY,NAVY],borderRadius:6}],{plugins:{legend:{display:false}}}));
+}
+
+// ===================== render: growth =====================
+function renderGrowth(){
+  const k=(S.canopy||{}).canopy_kpis; const set=S.settings||SET_DEFAULT, goals=set.goals||{}, mon=(set.monthly||{})[thisMonth()]||{};
+  let h='';
+  if(k){ const c=k.clients||{}, el=(k.growth||{}).engagement_letters||{}, db=(k.growth||{}).dashboards_presented||{}, p=k.pipeline_90d||{};
+    h+=tile('Active clients',String(c.active_clients||0),null,(c.prospects||0)+' prospects · '+(c.active_business||0)+' business / '+(c.active_individual||0)+' individual',true,'active_clients');
+    h+=tile('Engagement letters signed',String(el.esign_completed||0),goalD(el.esign_completed||0,goals.engagement_letters_per_month,'/mo'),(el.esign_with_client||0)+' out with clients · '+(el.esign_total||0)+' eSign total',false,'eng_letters');
+    const tagged=db.tagged_clients||[];
+    h+=tile('Client dashboards (tagged in Canopy)',String(db.tagged_count!=null?db.tagged_count:tagged.length),null,tagged.length?esc(tagged.join(', ')):'Tag a client “Dashboard” in Canopy to count it',false,'dashboards');
+    h+=tile('Projected revenue · next 90 days',F.money(p.projected_90d_revenue_if_converted||0),null,(p.prospect_count||0)+' prospects × '+F.money(p.avg_monthly_rev_per_client||0)+' × 3',false,'pipeline'); }
+  h+=(mon.networking_meetings!=null||goals.networking_meetings_per_month!=null)
+    ?tile('Networking / prospect meetings · '+thisMonth(),mon.networking_meetings==null?'–':String(mon.networking_meetings),mon.networking_meetings!=null?goalD(mon.networking_meetings,goals.networking_meetings_per_month,'/mo'):null,mon.networking_meetings==null?'Enter this month’s count in Settings':'Entered in Settings',false,'networking')
+    :ghost('Networking / prospect meetings','Set a goal and monthly count in Settings','networking');
+  h+=(mon.profit_cents!=null||goals.profit_cents_per_month!=null)
+    ?tile('Profit cents · '+thisMonth(),mon.profit_cents==null?'–':String(mon.profit_cents),mon.profit_cents!=null?goalD(mon.profit_cents,goals.profit_cents_per_month,'/mo'):null,set.profit_cents_definition?esc(set.profit_cents_definition.slice(0,90)):'Add Peak’s definition in Settings',false,'profit_cents')
+    :ghost('Profit cents','Define it and set a goal in Settings','profit_cents');
+  document.getElementById('growthTiles').innerHTML=h;
+}
+function chartsGrowth(){
+  const k=(S.canopy||{}).canopy_kpis; const set=S.settings||SET_DEFAULT, goals=set.goals||{}, mon=(set.monthly||{})[thisMonth()]||{};
+  if(!k) return; const el=(k.growth||{}).engagement_letters||{}, db=(k.growth||{}).dashboards_presented||{};
+  const rows=[['Engagement letters',el.esign_completed||0,goals.engagement_letters_per_month],
+    ['Networking',mon.networking_meetings,goals.networking_meetings_per_month],['Profit cents',mon.profit_cents,goals.profit_cents_per_month]].filter(r=>r[2]!=null||r[1]);
+  chart('goalChart',{type:'bar',data:{labels:rows.map(r=>r[0]),datasets:[{label:'Actual',data:rows.map(r=>r[1]||0),backgroundColor:NAVY,borderRadius:5},
+    {label:'Goal',data:rows.map(r=>r[2]||0),backgroundColor:GREY,borderRadius:5}]},options:{plugins:{legend:{position:'bottom'}}}});
+  const c=k.clients||{};
+  chart('mixChart',{type:'doughnut',data:{labels:['Business · '+(c.active_business||0),'Individual · '+(c.active_individual||0),'Prospects · '+(c.prospects||0)],
+    datasets:[{data:[c.active_business||0,c.active_individual||0,c.prospects||0],backgroundColor:[NAVY,'#86a3d4','#e1e7f1']}]},options:{plugins:{legend:{position:'right'}}}});
+}
+
+// ===================== render: billing =====================
+const short=n=>String(n).replace('QBO Subscription Reimbursement','QBO reimb.').replace('Bookkeeping - Flat Rate','BK – fixed investment');
+function renderBilling(){
+  const k=(S.canopy||{}).canopy_kpis; if(!k) return; const inv=k.invoicing||{}, set=S.settings||SET_DEFAULT;
+  const billed=inv.total_billed||0, ar=inv.open_ar_balance||0, t=(set.goals||{}).rev_per_client_target, rpc=inv.avg_rev_per_billed_client||0;
+  const top=inv.top_5_clients_concentration||{}, uv=inv.unpaid_never_viewed||{}, sc=inv.status_counts||{};
+  document.getElementById('billTiles').innerHTML=
+    tile('Total billed',F.money(billed),null,(inv.non_draft_invoice_count||0)+' invoices · '+(inv.unique_billed_clients||0)+' clients',true,'billed')
+    +tile('Collected',F.money(inv.total_paid||0),null,(billed?((inv.total_paid||0)/billed*100).toFixed(0):0)+'% of billed',false,'collected')
+    +tile('Open AR',F.money(ar),null,(billed?(ar/billed*100).toFixed(0):0)+'% of billed · '+(sc.sent||0)+' invoices open',false,'open_ar')
+    +tile('Average days to pay',inv.avg_days_to_pay==null?'–':inv.avg_days_to_pay+' days',null,(inv.paid_invoice_count||0)+' paid invoices',false,'days_to_pay')
+    +tile('Avg revenue per client',F.money(rpc),t?{cls:rpc>=t?'up':'down',txt:F.pct((rpc/t-1)*100)+' vs $'+t.toLocaleString()+' target'}:null,'Per client, '+(inv.avg_rev_per_client_month?monthName(inv.avg_rev_per_client_month):'last month')+' · target in Settings',false,'rev_client')
+    +tile('Top 5 client concentration',(top.top_5_pct_of_billed||0)+'%',null,F.money(top.top_5_total||0)+' of billing',false,'top5')
+    +tile('Unpaid, not opened in Canopy',String(uv.count||0),null,F.money(uv.amount||0)+' · may be viewed in QuickBooks',false,'unviewed')
+    +tile('Past due (1+ days)',F.money(['d1_30','d31_60','d61_90','d90_plus'].reduce((s,x)=>s+((inv.ar_aging||{})[x]||0),0)),null,'See the aging chart below',false,'ar_aging');
+  const cm=inv.current_month||{}, sl=inv.by_service_line||[], per=periodLabel(inv.billing_period);
+  document.getElementById('svcTiles').innerHTML=
+    tile('Last month billed'+(cm.run_rate_month?' · '+monthName(cm.run_rate_month):''),F.money(cm.run_rate_total||0),null,'All service levels. Projection by time comes with the Time/WIP export.',true,'month_svc')
+    +sl.filter(s=>s.total>0).slice(0,3).map(s=>tile(esc(short(s.name)),F.money(s.total),null,s.pct+'% of billing · '+per,false,'svc_split')).join('');
+  document.getElementById('channelTitle').textContent='Revenue by channel · '+per;
+  const flat=sl.find(s=>/flat rate/i.test(s.name))||{total:0};
+  document.getElementById('channelNote').textContent='BK – fixed investment: '+F.money(flat.total)+(flat.total?'':' (nothing billed to that Canopy item yet)')
+    +'. Tax is not a Canopy service item, so it appears in the QuickBooks figures.';
+  const agc=inv.ar_aging_count||{};
+  document.getElementById('agingNote').textContent='Counted from invoice due dates at the last Canopy sync. '+Object.values(agc).reduce((a,b)=>a+b,0)+' open invoices.';
+  const ow=Object.entries(inv.by_owner||{}).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('ownerTable').innerHTML=ow.length?`<table class="mini"><tr><th>Owner</th><th>Billed</th><th>% of billed</th></tr>`
+    +ow.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${F.money(v)}</td><td>${billed?(v/billed*100).toFixed(1):0}%</td></tr>`).join('')+`</table>
+    <div class="sub-note">Invoices without an owner in Canopy count as Firm / Unassigned. ${info('by_owner').replace('class="info"','class="info" style="position:static;display:inline-block;vertical-align:middle"')}</div>`:'<div class="sub-note">No owner data.</div>';
+  const stRows=Object.entries(sc);
+  document.getElementById('statusTable').innerHTML=`<table class="mini"><tr><th>Status</th><th>Invoices</th></tr>`
+    +stRows.map(([s,n])=>`<tr><td>${esc(s[0].toUpperCase()+s.slice(1))}${s==='sent'?' (open)':''}</td><td>${n}</td></tr>`).join('')
+    +`<tr><td>Draft (not counted anywhere)</td><td>${inv.draft_invoice_count||0}</td></tr>`
+    +`<tr class="tot"><td>Unpaid and not opened in Canopy</td><td>${uv.count||0}</td></tr></table>`;
+}
+function chartsBilling(){
+  const k=(S.canopy||{}).canopy_kpis; if(!k) return; const inv=k.invoicing||{};
+  const ag=inv.ar_aging||{};
+  chart('agingChart',bar(['Current','1–30 days','31–60','61–90','90+'],[{data:[ag.current||0,ag.d1_30||0,ag.d31_60||0,ag.d61_90||0,ag.d90_plus||0],
+    backgroundColor:['#15803d','#b88a2a','#d97706','#b42318','#7f1d1d'],borderRadius:5}],{plugins:{legend:{display:false}}}));
+  const tr=inv.monthly_trend||[];
+  chart('trendChart',bar(tr.map(m=>m.month),[{label:'Billed',data:tr.map(m=>m.total_billed),backgroundColor:NAVY,borderRadius:5},
+    {label:'Collected',data:tr.map(m=>m.total_paid),backgroundColor:'#15803d',borderRadius:5},{label:'Open',data:tr.map(m=>m.open_balance),backgroundColor:GREY,borderRadius:5}]));
+  const bsm=(inv.by_service_month||[]).filter(m=>m.total>0);
+  const sNames=[...new Set(bsm.flatMap(m=>m.by_service.map(s=>s.name)))];
+  const SCOL=[NAVY,'#3f63a6','#86a3d4','#b0c3e4','#d8e1f0'];
+  chart('monthSvcChart',bar(bsm.map(m=>monthName(m.month)),sNames.map((n,i)=>({label:short(n),data:bsm.map(m=>((m.by_service.find(s=>s.name===n)||{}).total)||0),backgroundColor:SCOL[i%SCOL.length],borderRadius:4})),
+    {plugins:{legend:{position:'bottom'}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:money$}}}}));
+  const used=(inv.by_service_line||[]).filter(s=>s.total>0);
+  chart('channelChart',{type:'doughnut',data:{labels:used.map(s=>short(s.name)+' · '+s.pct+'%'),datasets:[{data:used.map(s=>s.total),backgroundColor:[NAVY,'#3f63a6','#86a3d4','#b0c3e4']}]},
+    options:{plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11}}}}}});
+  const tc=(inv.top_5_clients_concentration||{}).clients||[];
+  chart('topChart',bar(tc.map(x=>String(x.name||('Client ID '+x.client_id)).slice(0,34)),[{data:tc.map(x=>x.total_billed),backgroundColor:NAVY,borderRadius:5}],
+    {indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:money$}}}}));
+  chart('rpiChart',{type:'line',data:{labels:tr.map(m=>m.month),datasets:[{label:'Revenue per invoice',data:tr.map(m=>m.rev_per_invoice),borderColor:NAVY,backgroundColor:NAVY,tension:.25},
+    {label:'Revenue per client',data:tr.map(m=>m.rev_per_client),borderColor:'#86a3d4',backgroundColor:'#86a3d4',tension:.25,borderDash:[5,4]}]},
+    options:{plugins:{legend:{position:'bottom'}},scales:{y:{ticks:{callback:money$}}}}});
+}
+
+// ===================== render: time, defs, settings =====================
+const fmtH=n=>(Math.round((+n||0)*10)/10).toLocaleString()+' h';
+function billedTime(){ const k=(S.canopy||{}).canopy_kpis; return k&&k.invoicing&&k.invoicing.billed_time; }
+function renderTime(){
+  const bt=billedTime();
+  const note=document.getElementById('timeNote');
+  if(!bt||!(bt.by_month||[]).length){
+    note.innerHTML='<b>Waiting on Canopy.</b> Billed time appears after the next Canopy sync. Unbilled WIP and utilization need the Canopy Time/WIP export.';
+    document.getElementById('timeTiles').innerHTML=ghost('Billed hours','Appears after the next Canopy sync','billed_hours')+ghost('EBH billed hours','Appears after the next Canopy sync','ebh_time')
+      +ghost('Realization: billed vs time value','Appears after the next Canopy sync','flat_margin')+ghost('Unbilled WIP','Needs the Canopy Time/WIP export','wip');
+    document.getElementById('realTable').innerHTML=''; return;
+  }
+  const months=bt.by_month, full=months.filter(m=>m.month<thisMonth()), lm=full.length?full[full.length-1]:months[months.length-1];
+  const ebh=PARTNER_RE?(((lm.by_person||[]).find(p=>PARTNER_RE.test(p.name))||{}).hours||0):0;
+  note.innerHTML='<b>From Canopy invoices.</b> Canopy attaches the time entries behind each invoice, so billed hours and realization come straight from Canopy. '
+    +'Unbilled WIP and team utilization still need the Canopy Time/WIP export, because that time is not on an invoice yet.';
+  document.getElementById('timeTiles').innerHTML=
+    tile('Billed hours · '+monthName(lm.month),fmtH(lm.total_hours),null,F.money(lm.time_value)+' at standard rates · '+(lm.by_person||[]).length+' people',true,'billed_hours')
+    +tile('EBH billed hours · '+monthName(lm.month),fmtH(ebh),null,PARTNER_RE?'Partner EBH’s time on invoices':'Set partnerHoursMatch in config.js',false,'ebh_time')
+    +tile('Realization: billed vs time value',bt.realization_pct==null?'–':bt.realization_pct+'%',bt.realization_pct==null?null:{cls:bt.realization_pct>=100?'up':'down',txt:bt.realization_pct>=100?'billed above time value':'billed below time value'},
+      F.money(bt.billed_with_time)+' billed vs '+F.money(bt.time_value)+' · '+bt.clients_with_time+' clients',false,'flat_margin')
+    +ghost('Unbilled WIP','Needs the Canopy Time/WIP export','wip');
+  const rows=(bt.by_client||[]).filter(c=>c.realization_pct!=null).slice(0,10);
+  document.getElementById('realTable').innerHTML=`<table class="mini"><tr><th>Client</th><th>Hours</th><th>Billed</th><th>Time value</th><th>Billed ÷ time</th></tr>`
+    +rows.map(c=>`<tr><td>${esc(c.name)}</td><td>${fmtH(c.hours)}</td><td>${F.money(c.billed)}</td><td>${F.money(c.time_value)}</td><td>${c.realization_pct}%</td></tr>`).join('')+`</table>`;
+}
+function chartsTime(){
+  const bt=billedTime(); if(!bt||!(bt.by_month||[]).length) return;
+  const months=bt.by_month, people=[...new Set(months.flatMap(m=>(m.by_person||[]).map(p=>p.name)))];
+  const PCOL=[NAVY,'#3f63a6','#86a3d4','#b88a2a','#b0c3e4','#15803d','#d8e1f0'];
+  chart('timeChart',{type:'bar',data:{labels:months.map(m=>monthName(m.month)),datasets:people.map((n,i)=>({label:n,data:months.map(m=>((m.by_person||[]).find(p=>p.name===n)||{}).hours||0),backgroundColor:PCOL[i%PCOL.length],borderRadius:3}))},
+    options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmtH(c.raw)}}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>v+' h'}}}}});
+}
+function renderDefs(){
+  const groups={}; Object.entries(DEF).forEach(([id,d])=>{(groups[d.g]=groups[d.g]||[]).push([id,d]);});
+  let h='';
+  for(const g of Object.keys(groups)){
+    h+=`<div class="secttl"><span>${g}</span></div><table class="defs"><tr><th>KPI</th><th>What it tells you</th><th>Source</th><th>How it’s calculated</th></tr>`;
+    h+=groups[g].map(([id,d])=>`<tr id="def-${id}"><td>${d.n}</td><td>${d.w}</td><td>${d.src.map(s=>`<span class="src ${s}">${SRC_LABEL[s]}</span>`).join('')}</td><td>${d.f}</td></tr>`).join('');
+    h+=`</table>`;
+  }
+  h+=`<div class="secttl"><span>Refresh</span></div><table class="defs">
+    <tr><td>QuickBooks figures</td><td colspan="3">Update when someone drops a new P&amp;L export (Reports → Profit and Loss, compare to the previous year, then Export to Excel). With the edit code it is saved for every screen, including the office TV.</td></tr>
+    <tr><td>Canopy figures</td><td colspan="3">Loaded when the page opens (from a copy at most 15 minutes old) and pulled live with “Sync Canopy Live” (about 20 seconds). Peak's n8n also refreshes every 6 hours.</td></tr>
+    <tr><td>Settings</td><td colspan="3">Shared by every screen. Saved with the edit code; other screens pick changes up when they reload (the TV view reloads them every 15 minutes).</td></tr></table>`;
+  document.getElementById('defsTable').innerHTML=h;
+}
+function fillSettings(){
+  const s=S.settings||SET_DEFAULT, g=s.goals||{};
+  const v=(id,x)=>{document.getElementById(id).value=x==null?'':x;};
+  v('s_budget',s.annual_revenue_budget); v('s_fy',s.fiscal_year); v('s_head',s.headcount); v('s_rpc',g.rev_per_client_target);
+  v('s_gel',g.engagement_letters_per_month); v('s_gdb',g.dashboards_per_month); v('s_gnet',g.networking_meetings_per_month); v('s_gpc',g.profit_cents_per_month);
+  if(!document.getElementById('s_month').value) v('s_month',thisMonth());
+  fillMonth(); v('s_pcdef',s.profit_cents_definition||'');
+  document.getElementById('s_state').textContent=s.updated_at?'Last saved '+new Date(s.updated_at).toLocaleString():'';
+}
+function fillMonth(){ const s=S.settings||SET_DEFAULT, row=(s.monthly||{})[document.getElementById('s_month').value]||{};
+  document.getElementById('s_anet').value=row.networking_meetings==null?'':row.networking_meetings;
+  document.getElementById('s_apc').value=row.profit_cents==null?'':row.profit_cents; }
+
+// ===================== tabs =====================
+const TABS=['overview','financials','growth','billing','time','settings','definitions'];
+const TAB_CHARTS={overview:()=>{const q=qbo(); if(!q) return;
+    chart('ovRevChart',bar(q.svc.map(s=>s.n==='QBO subscription reimbursement'?'QBO reimb.':s.n),[{label:'Current',data:q.svc.map(s=>s.cur),backgroundColor:NAVY,borderRadius:5},{label:'Prior year',data:q.svc.map(s=>s.py),backgroundColor:GREY,borderRadius:5}]));},
+  financials:chartsFinancials, growth:chartsGrowth, billing:chartsBilling, time:chartsTime};
+let current='overview';
+function show(t){ if(!TABS.includes(t)) t='overview'; current=t;
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(!document.body.classList.contains('tv')){ try{localStorage.setItem('peak-tab',t);}catch(e){} }
+  requestAnimationFrame(()=>{ if(TAB_CHARTS[t]) TAB_CHARTS[t](); }); }
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#'+b.dataset.tab); show(b.dataset.tab); });
+document.addEventListener('click',e=>{ const b=e.target.closest('.info'); if(!b) return; show('definitions');
+  const row=document.getElementById('def-'+b.dataset.def); if(row){ row.classList.add('flash'); row.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>row.classList.remove('flash'),2500);} });
+
+function renderAll(){
+  try{ renderOverview(); renderFinancials(); renderGrowth(); renderBilling(); renderTime(); }catch(e){ status('Render error: '+esc(e.message),true); console.error(e); }
+  const q=S.pnl, k=S.canopy;
+  document.getElementById('meta').innerHTML=(q?`<div>QuickBooks: <b>${esc(q.period)}</b> · ${esc(q.basis||'Accrual')} basis${q.uploaded_at?' · uploaded '+new Date(q.uploaded_at).toLocaleDateString():''}</div>`:'')
+    +(k?`<div>Canopy: ${new Date(k.generated_at).toLocaleString()}</div>`:'');
+  if(TAB_CHARTS[current]) requestAnimationFrame(()=>TAB_CHARTS[current]());
+}
+
+// ===================== data: QBO P&L =====================
+function status(msg,bad){document.getElementById('status').innerHTML=msg?`<div class="note ${bad?'bad':''}">${msg}</div>`:'';}
+// Reads the QuickBooks Profit and Loss Excel/CSV export. Copes with both label styles ("Total for Income" and
+// "Total Income"), a prior-year column, month-by-month columns (uses the Total column) and (1,234.56) negatives.
+const CANON=[[/^total\s+(for\s+)?(income|revenue)$/i,'Total for Income'],[/^total\s+(for\s+)?expenses?$/i,'Total for Expenses'],
+  [/^net\s+(operating|ordinary)\s+income$/i,'Net Operating Income'],[/^net\s+income$/i,'Net Income'],
+  [/^total\s+(for\s+)?payroll.*$/i,'Total for Payroll & benefits'],[/^total\s+(for\s+)?insurance$/i,'Total for Insurance'],
+  [/^gross\s+profit$/i,'Gross Profit'],[/^total\s+(for\s+)?other\s+expenses?$/i,'Total for Other Expenses']];
+const canonLabel=l=>{ for(const [re,c] of CANON) if(re.test(l)) return c; return l; };
+const plNum=c=>{ if(typeof c==='number') return c; const t=String(c==null?'':c).trim(); if(!t||t==='-') return null;
+  const neg=/^\(.*\)$/.test(t)||/^-/.test(t); const v=parseFloat(t.replace(/[()$,\s-]/g,'')); return isNaN(v)?NaN:(neg?-v:v); };
+function parseWorkbook(ab){
+  const wb=XLSX.read(ab,{type:'array'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});
+  // header row: text column titles (Total, a date range, PY, month names) to the right of the label column
+  let hdr=-1;
+  for(let i=0;i<Math.min(rows.length,15);i++){ const cells=(rows[i]||[]).slice(1).map(x=>String(x).trim()).filter(Boolean);
+    if(cells.length&&cells.every(x=>isNaN(plNum(x))||/^\d{4}$/.test(x))&&cells.some(x=>/total|\d{4}|py|prior|previous|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(x))){hdr=i;break;} }
+  const H=hdr>=0?(rows[hdr]||[]).map(x=>String(x).trim()):[];
+  let curCol=1, pyCol=2;
+  if(hdr>=0){ const cols=H.map((x,i)=>i).filter(i=>i>0&&H[i]);
+    const isPy=x=>/\(py\)|\bpy\b|prior|previous/i.test(x);
+    const tot=cols.filter(i=>/^total$/i.test(H[i]));
+    curCol=tot.length?tot[0]:(cols.find(i=>!isPy(H[i]))||1);
+    const py=cols.find(i=>isPy(H[i]));
+    pyCol=py!==undefined?py:(cols.length===2&&!tot.length?cols[1]:-1); }
+  let period='';
+  const isPeriod=x=>/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*.*\d{4}/i.test(x);
+  for(const r of rows.slice(0,hdr>0?hdr:6)){ for(const c of (r||[])){ if(!period&&isPeriod(String(c))) period=String(c).trim(); } }
+  if(!period&&hdr>=0&&isPeriod(H[curCol]||'')) period=H[curCol];
+  const lines=[];
+  for(const r of rows.slice(hdr>=0?hdr+1:0)){
+    const raw=String((r||[])[0]||'').trim(); if(!raw) continue;
+    const cur=plNum(r[curCol]), py=pyCol>0?plNum(r[pyCol]):null;
+    const hasNum=typeof cur==='number'&&!isNaN(cur);
+    if(!hasNum&&!/income|expense|profit|total|net /i.test(raw)) continue;
+    lines.push({label:canonLabel(raw),cur:hasNum?cur:0,py:(typeof py==='number'&&!isNaN(py))?py:0});
+  }
+  if(!lines.some(l=>l.label==='Total for Income')){
+    const seen=lines.slice(0,6).map(l=>l.label).join(', ');
+    throw new Error('This doesn’t look like a QuickBooks Profit and Loss (no “Total Income” line).'+(seen?' First lines read: '+esc(seen)+'.':''));
+  }
+  return {period,basis:/cash/i.test(rows.slice(0,8).flat().join(' '))?'Cash':'Accrual',generated:new Date().toISOString().slice(0,10),lines};
+}
+function loadPnl(data,fromUser){ S.pnl=data; renderAll(); if(fromUser) sharePnl(data); }
+// Save the parsed P&L to Peak's n8n so every screen (laptops and the office TV) shows the same upload.
+async function sharePnl(data,code){
+  let c=code; if(!c){ try{ c=localStorage.getItem('peak-edit-code')||''; }catch(e){ c=''; } }
+  try{ localStorage.setItem('peak-kpi',JSON.stringify(data)); }catch(e){}
+  if(!SAVE_URL){
+    status('QuickBooks figures updated on this screen · '+esc(data.period||'')+'. Saving them for every screen needs settingsSaveUrl in config.js.'); return;
+  }
+  if(!c){
+    status('QuickBooks figures updated on this screen · '+esc(data.period||'')+'. To show them on every screen, including the office TV, enter the edit code: '
+      +'<input id="pnlCode" placeholder="Edit code" style="padding:4px 8px;border:1px solid #d9b56a;border-radius:6px;margin:0 6px;width:130px"><button class="sync" id="pnlShare" type="button">Save for everyone</button>');
+    document.getElementById('pnlShare').onclick=()=>sharePnl(data,document.getElementById('pnlCode').value.trim()); return;
+  }
+  status('Saving the QuickBooks figures for every screen…');
+  try{
+    const fd=new FormData(); fd.append('edit_code',c); fd.append('settings',JSON.stringify({pnl:data}));
+    const p=await (await fetch(SAVE_URL,{method:'POST',body:fd})).json();
+    if(!p.ok) throw new Error(p.message||'not saved');
+    try{ localStorage.setItem('peak-edit-code',c); localStorage.setItem('peak-kpi',JSON.stringify(Object.assign({},data,{uploaded_at:p.pnl.uploaded_at}))); }catch(e){}
+    S.pnl=p.pnl; renderAll();
+    status('QuickBooks figures updated for every screen · '+esc(data.period||''));
+  }catch(e){
+    status('QuickBooks figures updated on this screen only ('+esc(e.message)+'). Check the edit code and try again: '
+      +'<input id="pnlCode" placeholder="Edit code" style="padding:4px 8px;border:1px solid #f0b4ae;border-radius:6px;margin:0 6px;width:130px"><button class="sync" id="pnlShare" type="button">Save for everyone</button>',true);
+    document.getElementById('pnlShare').onclick=()=>sharePnl(data,document.getElementById('pnlCode').value.trim());
+  }
+}
+function readFile(f){
+  if(/\.pdf$/i.test(f.name||'')||f.type==='application/pdf'){
+    status('That file is a PDF. In QuickBooks, open the Profit and Loss report, choose <b>Export</b>, then <b>Export to Excel</b>, and drop that file here.',true); return; }
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=parseWorkbook(r.result); d.file_name=f.name||''; loadPnl(d,true); }
+    catch(e){ status('Could not read “'+esc(f.name||'that file')+'” as a QuickBooks P&amp;L. '+e.message+' Export the Profit and Loss to Excel and try again, or email the file to your Ampra contact.',true);} };
+  r.onerror=()=>status('That file could not be opened. Try exporting it again.',true);
+  r.readAsArrayBuffer(f);
+}
+const drop=document.getElementById('drop'), file=document.getElementById('file');
+file.onchange=()=>{ if(file.files[0]) readFile(file.files[0]); file.value=''; };
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{ if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+
+// ===================== data: Canopy =====================
+function syncState(t,c){const s=document.getElementById('syncState'); s.textContent=t; s.className='hint '+(c||'');}
+async function syncCanopy(fresh){
+  const b=document.getElementById('syncBtn');
+  if(!CANOPY_URL){ syncState('No live data endpoint set (dataUrl in config.js); Canopy tiles stay placeholders.','bad'); return; }
+  b.disabled=true; syncState(fresh?'Pulling live from Canopy (about 20s)…':'Loading Canopy…');
+  try{ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),120000);
+    const r=await fetch(withQ(CANOPY_URL,'t='+Date.now()+(fresh?'&fresh=1':'')),{signal:ctl.signal,cache:'no-store'}); clearTimeout(t);
+    if(!r.ok) throw new Error('HTTP '+r.status); const p=await r.json(); if(!p.canopy_kpis) throw new Error('no Canopy data');
+    S.canopy=p; try{localStorage.setItem('peak-canopy',JSON.stringify(p));}catch(e){} renderAll();
+    const when=new Date(p.generated_at||Date.now()).toLocaleString();
+    if(p.cache==='kept_last_complete') syncState('Canopy was busy, kept the last complete data from '+when+'. Try Sync again in a minute.','bad');
+    else if(p.cache==='partial') syncState('Canopy data from '+when+' is incomplete (rate-limited). Try Sync again in a minute.','bad');
+    else syncState('Canopy data from '+when+(p.cache==='hit'?' (cached)':' (live)'),'ok');
+  }catch(e){ let c=null; try{c=JSON.parse(localStorage.getItem('peak-canopy')||'null');}catch(_){}
+    if(c){ S.canopy=c; renderAll(); syncState('Canopy unreachable, showing data from '+new Date(c.generated_at).toLocaleString(),'bad'); }
+    else syncState('Canopy sync failed ('+e.message+')','bad'); }
+  b.disabled=false;
+}
+document.getElementById('syncBtn').onclick=()=>syncCanopy(true);
+
+// ===================== data: settings =====================
+async function loadSettings(){
+  if(!SETTINGS_URL){ try{ S.settings=JSON.parse(localStorage.getItem('peak-settings')||'null'); }catch(_){} fillSettings(); renderAll(); return; }
+  try{ const r=await fetch(withQ(SETTINGS_URL,'t='+Date.now()),{cache:'no-store'}); const p=await r.json();
+    if(p.ok&&p.settings){ S.settings=p.settings; try{localStorage.setItem('peak-settings',JSON.stringify(p.settings));}catch(e){} }
+    if(p.ok&&p.pnl&&p.pnl.lines){ let loc=null; try{ loc=JSON.parse(localStorage.getItem('peak-kpi')||'null'); }catch(e){}
+      if(!loc||!loc.uploaded_at||loc.uploaded_at<=p.pnl.uploaded_at){ S.pnl=p.pnl; try{ localStorage.setItem('peak-kpi',JSON.stringify(p.pnl)); }catch(e){} } } }
+  catch(e){ try{ S.settings=JSON.parse(localStorage.getItem('peak-settings')||'null'); }catch(_){} }
+  fillSettings(); renderAll();
+}
+document.getElementById('s_month').onchange=fillMonth;
+try{ const c=localStorage.getItem('peak-edit-code'); if(c) document.getElementById('s_code').value=c; }catch(e){}
+document.getElementById('setForm').onsubmit=async e=>{
+  e.preventDefault(); const n=id=>{const x=document.getElementById(id).value.trim(); return x===''?null:Number(x);};
+  const code=document.getElementById('s_code').value.trim(); const st=document.getElementById('s_state');
+  if(!SAVE_URL){ st.textContent='Saving needs settingsSaveUrl in config.js.'; st.className='hint bad'; return; }
+  if(!code){ st.textContent='Enter the edit code to save.'; st.className='hint bad'; return; }
+  const month=document.getElementById('s_month').value;
+  const body={annual_revenue_budget:n('s_budget'),fiscal_year:n('s_fy'),headcount:n('s_head'),
+    goals:{rev_per_client_target:n('s_rpc'),engagement_letters_per_month:n('s_gel'),dashboards_per_month:n('s_gdb'),
+      networking_meetings_per_month:n('s_gnet'),profit_cents_per_month:n('s_gpc')},
+    monthly:month?{[month]:{networking_meetings:n('s_anet'),profit_cents:n('s_apc')}}:{},
+    profit_cents_definition:document.getElementById('s_pcdef').value.trim()};
+  const fd=new FormData(); fd.append('edit_code',code); fd.append('settings',JSON.stringify(body));
+  const btn=document.getElementById('s_save'); btn.disabled=true; st.textContent='Saving…'; st.className='hint';
+  try{ const r=await fetch(SAVE_URL,{method:'POST',body:fd}); const p=await r.json();
+    if(!p.ok) throw new Error(p.message||'not saved');
+    S.settings=p.settings; try{localStorage.setItem('peak-settings',JSON.stringify(p.settings)); localStorage.setItem('peak-edit-code',code);}catch(_){}
+    fillSettings(); renderAll(); st.textContent='Saved. Every screen picks this up on its next refresh.'; st.className='hint ok';
+  }catch(err){ st.textContent='Not saved: '+err.message; st.className='hint bad'; }
+  btn.disabled=false;
+};
+
+// ===================== boot =====================
+renderDefs();
+(function(){
+  const h=location.hash.replace('#','');
+  if(h==='tv'){ document.body.classList.add('tv'); const loop=['overview','financials','growth','billing']; let i=0; show(loop[0]);
+    setInterval(()=>{ i=(i+1)%loop.length; show(loop[i]); },30000);
+    setInterval(()=>{ syncCanopy(false); loadSettings(); },15*60*1000); }
+  else { let t=h; if(!TABS.includes(t)){ try{t=localStorage.getItem('peak-tab')||'overview';}catch(e){t='overview';} } show(t); }
+  let saved=null; try{saved=JSON.parse(localStorage.getItem('peak-kpi')||'null');}catch(e){}
+  if(saved) loadPnl(saved,false); else fetch('seed.json').then(r=>r.json()).then(d=>loadPnl(d,false)).catch(()=>status('Drop a QuickBooks P&amp;L to begin.'));
+  loadSettings(); syncCanopy(false);
+})();
+</script>
+</body>
+</html>
