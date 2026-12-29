@@ -9,6 +9,7 @@
 # dependencies and build output (none needed, but keep them out)
 node_modules/
 .next/
+dist/
 *.tsbuildinfo
 __pycache__/
 
